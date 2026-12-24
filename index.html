@@ -342,6 +342,13 @@ body[data-ready][data-view=more] .status{display:block}
 
 .xrow{align-items:flex-start;padding:10px 0}.xrow .mini{margin-left:6px}
 
+/* name rules */
+.rrow{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--fld)}
+.rrow input[type=text]{background:var(--tile)}
+.rrule{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rrule .nm{font-weight:600;margin:0}.rrule .ar{color:var(--dim);margin:0 6px}.rrule .meta{margin:2px 0 8px}.rrule>.btn{flex:none}
+#ruleForm{margin-top:12px}
+
 #fbGate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px 16px 48px}#fbGate .tile{max-width:560px;margin:0 auto;display:grid;gap:14px}#fbGate .json{min-height:140px}#fbGate ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}#cloudBox{display:grid;gap:10px}#cloudBox .json{min-height:64px}
 .app{padding-top:calc(4px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(120px + env(safe-area-inset-bottom))}#fbGate{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 </style>
@@ -527,6 +534,10 @@ const CATS=['餐飲','交通','購物','生活','娛樂','訂閱','旅遊','醫�
 const TOPUP_FAM=[[/悠遊|easy ?card/i,'悠遊'],[/一卡通|ipass/i,'一卡通'],[/街口|jko/i,'街口'],[/line ?pay/i,'LINE Pay'],[/全支付|全盈/i,'全支付'],[/台灣pay|taiwan ?pay/i,'台灣Pay'],[/icash/i,'icash'],[/悠遊付/i,'悠遊付']];
 const isTopup=m=>{if(!m)return false;if(/手續費/.test(m))return false;if(/^\s*(悠遊卡|一卡通|iPASS|icash)\s*(股份有限公司|公司|自動加值)?\s*$/i.test(m))return true;return /(儲值|加值|top ?up)/i.test(m)&&TOPUP_FAM.some(([r])=>r.test(m))};
 const topFam=m=>{const f=TOPUP_FAM.filter(([r])=>r.test(m||''));return f.length?f[f.length-1]:null};
+let nameRules=[];
+const ruleHit=(r,m)=>!!(r&&r.has&&m&&m.toLowerCase().includes(String(r.has).toLowerCase()));
+const ruleOf=m=>m&&!/手續費/.test(m)?nameRules.find(r=>ruleHit(r,m))||null:null;
+const rNC=m=>{const r=ruleOf(m);return r&&(r.nc||r.cat===DG)?{noCount:true}:{}};
 const FEE_RE=/手續費|foreign (transaction )?fee/i;const DG='💟 代購';const CMAP={'日用':'生活','帳單':'繳費','代購':DG};const normCat=c=>CMAP[c]||c;
 const PRE_RULES=[[/Netflix|Spotify|YouTube ?Premium|Apple\.com\/bill|iCloud|Disney\+|KKBOX|ChatGPT|OpenAI|Claude\.ai|Anthropic|Notion|Adobe|Microsoft 365|Google One|Nintendo Switch Online|PlayStation Plus|Xbox Game Pass|訂閱/i,'訂閱'],[/Agoda|Booking\.com|Airbnb|Klook|KKday|Trip\.com|Expedia|Hotels\.com|飯店|酒店|旅館|民宿|星宇航空|長榮航空|中華航空|華航|台灣虎航|虎航|樂桃|Peach|酷航|Scoot|Airlines|Airways|Hotel/i,'旅遊']];
 const RULES=[
@@ -547,7 +558,7 @@ const pad=n=>String(n).padStart(2,'0');
 const curOf=s=>{for(const[r,c]of CURRX)if(r.test(s))return c;return 'TWD'};
 const num=s=>{const m=String(s).replace(/[,，\s]/g,'').match(/-?\d+(?:\.\d+)?/);return m?+m[0]:NaN};
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+s.length.toString(36)}
-function guessCat(m){if(!m)return '其他';for(const[r,c]of PRE_RULES)if(r.test(m))return c;if(merch[m])return normCat(merch[m]);for(const[r,c]of RULES)if(r.test(m))return normCat(c);return '其他'}
+function guessCat(m){if(!m)return '其他';{const r=ruleOf(m);if(r&&r.cat&&CATS.includes(normCat(r.cat)))return normCat(r.cat)}for(const[r,c]of PRE_RULES)if(r.test(m))return c;if(merch[m])return normCat(merch[m]);for(const[r,c]of RULES)if(r.test(m))return normCat(c);return '其他'}
 
 function parseDate(s){
  s=(s||'').trim();if(!s)return NaN;
@@ -622,7 +633,7 @@ function recToEntry(r){
   const a=p[2]||'';const amt=num(a);if(!(amt>0))return {skip:'找不到金額'};
   const merchant=p.length>4?p.slice(3,-1).join('|'):(p[3]||'');const card=p.length>4?p[p.length-1]:'';
   const cur=curOf(a);
-  return {t,amt,cur,merchant,card,cid:mapCard(card,cur),pay:'Apple Pay',cty:CTY_OF[cur]||'台灣',online:false,cat:guessCat(merchant),src:'pay',note,del:false};
+  return {t,amt,cur,merchant,card,cid:mapCard(card,cur),pay:'Apple Pay',cty:CTY_OF[cur]||'台灣',online:false,cat:guessCat(merchant),...rNC(merchant),src:'pay',note,del:false};
  }
  if(r.kind==='ntf'){
   const app=p[2]||'',title=p[3]||'',body=p.slice(4).join('|');
@@ -630,11 +641,11 @@ function recToEntry(r){
   if(NTF_SKIP.test(text))return {skip:'不是消費通知'};
   if(!NTF_NEED.test(text))return {skip:'不是消費通知'};
   const s=parseSms(text);if(s.skip)return s;
-  return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card||app,app,cid:mapCard(app+' '+text,s.cur),pay:payOf(text,app),cty:CTY_OF[s.cur]||'台灣',online:/網購|線上|網路/.test(text),cat:guessCat(s.merchant),src:'ntf',note,del:false,...(l4Miss(text)?{l4miss:l4Miss(text)}:{})};
+  return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card||app,app,cid:mapCard(app+' '+text,s.cur),pay:payOf(text,app),cty:CTY_OF[s.cur]||'台灣',online:/網購|線上|網路/.test(text),cat:guessCat(s.merchant),...rNC(s.merchant),src:'ntf',note,del:false,...(l4Miss(text)?{l4miss:l4Miss(text)}:{})};
  }
  const s=parseSms(p.slice(2).join('|'));if(s.skip)return s;
  const text=p.slice(2).join('|');
- return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card,cid:mapCard(text,s.cur),pay:payOf(text),cty:CTY_OF[s.cur]||'台灣',online:false,cat:guessCat(s.merchant),src:'sms',note,del:false,...(l4Miss(text)?{l4miss:l4Miss(text)}:{})};
+ return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card,cid:mapCard(text,s.cur),pay:payOf(text),cty:CTY_OF[s.cur]||'台灣',online:false,cat:guessCat(s.merchant),...rNC(s.merchant),src:'sms',note,del:false,...(l4Miss(text)?{l4miss:l4Miss(text)}:{})};
 }
 
 /* ---------- money helpers ---------- */
@@ -807,6 +818,7 @@ function editorHTML(e,isNew){
  +'<label id="twdL"'+(e.cur==='TWD'?' hidden':'')+'>帳單上的台幣金額（不填就用估計匯率）<input id="fTwd" type="text" inputmode="decimal" autocomplete="off" value="'+esc(e.twd??'')+'"></label>'
  +'<label>商家<input id="fMer" type="text" autocomplete="off" value="'+esc(e.merchant)+'"></label>'
  +'<div class="chips" role="radiogroup" aria-label="分類">'+CATS.map(x=>'<button type="button" class="chip" role="radio" aria-checked="'+(x===e.cat)+'" tabindex="'+(x===e.cat?0:-1)+'" data-cat="'+x+'">'+x+'</button>').join('')+'</div>'
+ +'<div id="ruleRow" class="rrow" hidden><label class="chk"><input type="checkbox" id="fRule"> <span id="fRuleTxt">以後同名都這樣</span></label><label>名稱包含（可以改短，例如只留店名）<input id="fRuleHas" type="text" autocomplete="off"></label></div>'
  +'<label>卡片<select id="fCard">'+opt('',e.cid||'','不是刷卡')+cards.map(x=>opt(x.id,e.cid||'',x.name)).join('')+'</select></label>'
  +'<label id="acctL"'+(e.cid||!accts.length?' hidden':'')+'>從哪個帳戶付<select id="fAcct">'+opt('',e.acct||'','沒指定')+accts.filter(a=>a.type!=='loan').map(a=>opt(a.id,e.acct||'',a.name)).join('')+'</select></label>'
  +'<label>付款方式<select id="fPay">'+opt('',e.pay||'','未指定')+PAYS.map(x=>opt(x,e.pay||'')).join('')+'</select></label>'
@@ -855,10 +867,12 @@ function openEditor(id,hostEl){
  $('fCard').addEventListener('change',()=>{const c=cardById($('fCard').value);$('acctL').hidden=!!c||!accts.length;$('fPlan').innerHTML=planOpts(c,'');upd()});
  f.addEventListener('input',upd);f.addEventListener('change',upd);
  $('fCur').addEventListener('change',()=>{const c=CTY_OF[$('fCur').value];if(c)$('fCty').value=c});
- ncAuto=false;if($('fNo'))$('fNo').addEventListener('change',()=>{$('fNo').dataset.touched=1;ncAuto=false});
- f.querySelector('.chips').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(b){catTouched=true;setCat(b.dataset.cat)}});
- f.querySelector('.chips').addEventListener('keydown',ev=>{const i=CATS.indexOf(selCat);let j=null;if(ev.key==='ArrowRight'||ev.key==='ArrowDown')j=(i+1)%CATS.length;if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')j=(i-1+CATS.length)%CATS.length;if(j!==null){ev.preventDefault();catTouched=true;setCat(CATS[j],true)}});
- $('fMer').addEventListener('change',()=>{if(isNew&&!catTouched)setCat(guessCat($('fMer').value.trim()))});
+ ncAuto=false;if($('fNo'))$('fNo').addEventListener('change',()=>{$('fNo').dataset.touched=1;ncAuto=false;if(typeof ruleUpd==='function')ruleUpd()});
+ const ruleUpd=()=>{const rr=$('ruleRow');if(!rr)return;const m=$('fMer').value.trim();const nc=!!($('fNo')&&$('fNo').checked);const chg=selCat!==e.cat||nc!==!!e.noCount;const show=!!m&&!e.isFee&&!FEE_RE.test(m)&&(catTouched||!!($('fNo')&&$('fNo').dataset.touched))&&chg;rr.hidden=!show;$('fRuleTxt').textContent='以後同名都這樣：分到「'+selCat+'」'+(nc?'，不計入花費':'');if(show&&!$('fRuleHas').dataset.touched)$('fRuleHas').value=m};
+ $('fRuleHas').addEventListener('input',()=>{$('fRuleHas').dataset.touched=1});
+f.querySelector('.chips').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(b){catTouched=true;setCat(b.dataset.cat);ruleUpd()}});
+ f.querySelector('.chips').addEventListener('keydown',ev=>{const i=CATS.indexOf(selCat);let j=null;if(ev.key==='ArrowRight'||ev.key==='ArrowDown')j=(i+1)%CATS.length;if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')j=(i-1+CATS.length)%CATS.length;if(j!==null){ev.preventDefault();catTouched=true;setCat(CATS[j],true);ruleUpd()}});
+ $('fMer').addEventListener('change',()=>{const m=$('fMer').value.trim();if(isNew&&!catTouched)setCat(guessCat(m));if(isNew&&$('fNo')&&!$('fNo').dataset.touched&&rNC(m).noCount)$('fNo').checked=true;ruleUpd()});
  $('fCancel').onclick=closeEditor;
  const patch=async(ch,msg)=>{const ne={...entries.get(id),...ch};entries.set(id,ne);const kids=('void' in ch||'shift' in ch)?[...entries.entries()].filter(([,x])=>x.feeFor===id&&!x.del).map(([k,x])=>[k,{...x,...ch}]):[];for(const[k,x]of kids)entries.set(k,x);closeEditor();render();try{await db.doc('entries/'+id).set(ne);for(const[k,x]of kids)await db.doc('entries/'+k).set(x);say(msg)}catch(err){say('存檔失敗：'+(err&&err.message||err))}};
  if($('fVoid'))$('fVoid').onclick=()=>patch({void:!e.void},e.void?'已取消作廢。':'已作廢，不算消費、回饋和應繳。');
@@ -867,12 +881,14 @@ function openEditor(id,hostEl){
  f.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();closeEditor()}});
  f.onsubmit=async ev=>{ev.preventDefault();
   const ne={...formEntry(e),del:false};if(isNaN(ne.amt)){$('fAmt').focus();return}
+  const mkRule=$('fRule')&&$('fRule').checked&&!$('ruleRow').hidden?$('fRuleHas').value.trim():'';
   if(e.isFee||FEE_RE.test(ne.merchant||'')){if(ne.cat!==e.cat)ne.catSet=true;if($('fNo')&&$('fNo').dataset.touched)ne.ncSet=true}
   const nid=id||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   entries.set(nid,ne);closeEditor();
   if(isNew){const d=new Date(ne.t);Y=d.getFullYear();M=d.getMonth()}
   render();
   try{await db.doc('entries/'+nid).set(ne);say(isNew?'記好了。':'已儲存。');
+   if(mkRule)await addRule({has:mkRule,cat:ne.cat,nc:!!ne.noCount&&ne.cat!==DG});
    if(ne.merchant&&(isNew||ne.cat!==e.cat)&&merchReady&&merch[ne.merchant]!==ne.cat){merch={...merch,[ne.merchant]:ne.cat};await db.doc('meta/merchants').set({map:merch})}
   }catch(err){say('存檔失敗：'+(err&&err.message||err))}
  };
@@ -1029,6 +1045,7 @@ function cardDetail(c,k){
    +'<p class="meta">'+esc(c.ptsNote||'')+'</p>'
    +'<form class="pf" data-pts="'+esc(c.id)+'"><div class="g2"><select name="kind" aria-label="種類"><option value="redeem">折抵</option><option value="bonus">贈點</option><option value="open">改期初</option></select><input name="pts" inputmode="decimal" placeholder="點數" aria-label="點數"></div><input name="d" type="date" value="'+dstr(Date.now())+'" aria-label="日期"><button class="btn inv sm">記下</button></form>'
    +((p.ev||[]).length?'<div class="evl">'+(p.ev||[]).map((x,i)=>'<div class="kv"><span>'+esc(x.d)+' '+(x.kind==='redeem'?'折抵':'贈點')+(x.note?' · '+esc(x.note):'')+'</span><span class="mono">'+(x.kind==='redeem'?'-':'+')+esc(fmt2(x.pts))+' <button class="x" data-evdel="'+esc(c.id)+'|'+i+'" aria-label="刪除這筆">×</button></span></div>').join('')+'</div>':'')+'</div>':'')
+ +cobrandHTML(c)
  +'<details class="dd" data-sec="'+esc(c.id)+':l4"'+(secOpen.has(c.id+':l4')?' open':'')+'><summary>卡號末四碼'+((c.last4||[]).length?' · '+esc((c.last4||[]).join('、')):'')+'</summary><div class="sub"><form class="l4f" data-l4f="'+esc(c.id)+'">'
  +'<label class="lab2">實體卡末四碼<input name="last4" inputmode="numeric" autocomplete="off" value="'+esc((c.last4||[]).join(', '))+'" placeholder="例：1234"></label>'
  +'<label class="lab2">Apple Pay 末四碼（選填，可以填好幾個）<input name="dpan" inputmode="numeric" autocomplete="off" value="'+esc((c.dpan||[]).join(', '))+'" placeholder="例：5678, 9012"></label>'
@@ -1205,7 +1222,7 @@ $('cardsBody').addEventListener('click',async ev=>{
  const od=t.closest('[data-ofdel]');if(od){const id=od.dataset.ofdel;const e=entries.get(id);const ne={...e,del:true};entries.set(id,ne);render();await db.doc('entries/'+id).set(ne);return}
  const ed=t.closest('[data-evdel]');if(ed){const [cid,i]=ed.dataset.evdel.split('|');points[cid].ev.splice(+i,1);await savePoints();return}
  const fx=t.closest('[data-fix]');if(fx){const [id,a]=fx.dataset.fix.split('|');const e=entries.get(id);const ne=e.cur==='TWD'?{...e,amt:+a}:{...e,twd:+a};entries.set(id,ne);render();await db.doc('entries/'+id).set(ne);return}
- const ad=t.closest('[data-addr]');if(ad){const [cid,i]=ad.dataset.addr.split('|');const r=recon[cid].rows[+i];const ne={t:r.t||Date.now(),amt:r.amount,cur:'TWD',merchant:r.merchant,cat:guessCat(r.merchant),src:'manual',cid,pay:'',cty:'台灣',online:false,note:'對帳補記',del:false};const nid='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);entries.set(nid,ne);render();await db.doc('entries/'+nid).set(ne);return}
+ const ad=t.closest('[data-addr]');if(ad){const [cid,i]=ad.dataset.addr.split('|');const r=recon[cid].rows[+i];const ne={t:r.t||Date.now(),amt:r.amount,cur:'TWD',merchant:r.merchant,cat:guessCat(r.merchant),...rNC(r.merchant),src:'manual',cid,pay:'',cty:'台灣',online:false,note:'對帳補記',del:false};const nid='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);entries.set(nid,ne);render();await db.doc('entries/'+nid).set(ne);return}
  const sh=t.closest('[data-shift]');if(sh){const sid=sh.dataset.shift;const e=entries.get(sid);const ne={...e,shift:1};entries.set(sid,ne);const kids=[...entries.entries()].filter(([,x])=>x.feeFor===sid&&!x.del).map(([k,x])=>[k,{...x,shift:1}]);for(const[k,x]of kids)entries.set(k,x);render();await db.doc('entries/'+sid).set(ne);for(const[k,x]of kids)await db.doc('entries/'+k).set(x);return}
  const vd=t.closest('[data-void]');if(vd){const vid=vd.dataset.void;const e=entries.get(vid);const ne={...e,void:true};entries.set(vid,ne);const kids=[...entries.entries()].filter(([,x])=>x.feeFor===vid&&!x.del).map(([k,x])=>[k,{...x,void:true}]);for(const[k,x]of kids)entries.set(k,x);render();await db.doc('entries/'+vid).set(ne);for(const[k,x]of kids)await db.doc('entries/'+k).set(x);return}
 });
@@ -1216,6 +1233,7 @@ $('cardsBody').addEventListener('change',async ev=>{
  if(t.matches('.rfile')){const c=cardById(t.dataset.rc);if(t.files.length)await readStatement(c,t.files);t.value='';return}
 });
 $('cardsBody').addEventListener('submit',async ev=>{
+ const cbf=ev.target.closest('form.cbf');if(cbf){ev.preventDefault();await saveCobrand(cbf.dataset.cbf,cbf.elements.fam.value,cbf.elements.auto.checked);return}
  const lf=ev.target.closest('form.l4f');
  if(lf){ev.preventDefault();const cid=lf.dataset.l4f;const sp=v=>[...new Set(String(v||'').split(/[^0-9]+/).filter(x=>/^\d{4}$/.test(x)))];const a=sp(lf.elements.last4.value),b=sp(lf.elements.dpan.value);
   const clash=[...a,...b].find(x=>cards.some(c=>c.id!==cid&&[...(c.last4||[]),...(c.dpan||[])].includes(x)));if(clash){say(clash+' 已經是別張卡的末四碼。');return}
@@ -1398,13 +1416,33 @@ function feeParent(id,f){
  return best;
 }
 const fixing=new Set();let acctsReady=false;
-function topTarget(m){const f=topFam(m);if(!f)return '';const c=accts.filter(a=>(a.type==='wallet'||a.type==='stored')&&f[0].test(a.name+' '+(a.alias||'')));return c.length===1?c[0].id:''}
+function cobrandHTML(c){const a=accts.find(x=>x.cardOf===c.id);const fam=a?(a.fam||'悠遊'):'';
+ return '<details class="dd" data-sec="'+esc(c.id)+':cb"'+(secOpen.has(c.id+':cb')?' open':'')+'><summary>內建悠遊卡／一卡通'+(a?' · '+esc(fam==='一卡通'?'一卡通':'悠遊卡')+(a.unk?' · 餘額未知':' · '+esc(fmt(acctBal(a)))):'')+'</summary><div class="sub"><form class="cbf" data-cbf="'+esc(c.id)+'">'
+ +'<label class="lab2">這張卡有內建<select name="fam">'+opt('',fam,'沒有')+opt('悠遊',fam,'悠遊卡')+opt('一卡通',fam,'一卡通')+'</select></label>'
+ +'<label class="chk"><input type="checkbox" name="auto"'+(a&&a.autoload?' checked':'')+'> 有開自動加值</label>'
+ +'<div class="row"><button class="btn inv sm" type="submit">儲存</button></div>'
+ +'<p class="meta">'+(a?'餘額在「帳戶」的 '+esc(grpOf(a))+' 裡，可以按「餘額校正」填實際的數字。':'打開後會在帳戶多一個這張卡的悠遊卡，餘額先記未知。')+'用這張卡儲值或自動加值，都會記成轉進這張卡自己的悠遊卡，不算花費。</p></form></div></details>';
+}
+async function saveCobrand(cid,fam,auto){
+ const c=cardById(cid);if(!c)return;const a=accts.find(x=>x.cardOf===cid);
+ if(!fam){if(!a){say('好，這張卡沒有內建。');return}const used=acctMoves(a).length;
+  if(used){accts=accts.map(x=>x.id===a.id?(({cardOf,...r})=>r)(x):x);await saveAccts();say('已取消連結。「'+a.name+'」有進出紀錄，先留著，不用的話可以在帳戶刪掉。')}
+  else{accts=accts.filter(x=>x.id!==a.id);await saveAccts();say('拿掉了。')}return}
+ const nm=(c.short||c.name)+' '+(fam==='一卡通'?'一卡通':'悠遊卡');let id=a&&a.id;
+ if(a)accts=accts.map(x=>x.id===a.id?{...x,fam,autoload:auto,name:x.name===((c.short||c.name)+' 悠遊卡')||x.name===((c.short||c.name)+' 一卡通')?nm:x.name}:x);
+ else{id='a'+Date.now().toString(36);const na={id,name:nm,type:'stored',cur:'TWD',group:c.bank||'',open:null,openDate:'2000-01-01',alias:'',unk:true,cardOf:cid,fam,autoload:auto};const g=grpOf(na);const li=accts.map(grpOf).lastIndexOf(g);const l=[...accts];if(li>=0)l.splice(li+1,0,na);else l.push(na);accts=l}
+ await saveAccts();
+ const re=[...entries].filter(([,e])=>!e.del&&e.kind==='xfer'&&e.topup&&e.from==='c:'+cid&&e.toAuto!==false&&e.to!==id&&topFam(e.merchant)&&topFam(e.merchant)[0].test(fam)).map(([k,e])=>[k,{...e,to:id,toAuto:true}]);
+ for(const[k,e]of re)entries.set(k,e);render();try{for(const[k,e]of re)await db.doc('entries/'+k).set(e)}catch(_){}
+ say((a?'更新了「':'加好了「')+nm+'」'+(a?'':'，餘額先記未知')+'。'+(re.length?'這張卡之前的 '+re.length+' 筆儲值也改成轉進它。':''));
+}
+function topTarget(m,cid){const f=topFam(m);if(!f)return '';const own=cid&&accts.find(a=>a.cardOf===cid&&f[0].test(a.fam||a.name));if(own)return own.id;const c=accts.filter(a=>(a.type==='wallet'||a.type==='stored')&&!a.cardOf&&f[0].test(a.name+' '+(a.alias||'')));return c.length===1?c[0].id:''}
 async function untop(id){const e=entries.get(id);if(!e||!e.topup)return;const w=e.was||{};const ne={amt:e.amt,cur:e.cur,twd:e.twd??null,t:e.t,shift:e.shift||0,merchant:e.merchant,cid:w.cid||(e.from||'').replace(/^c:/,''),cat:w.cat||'其他',pay:e.pay||'',cty:e.cty||'台灣',online:!!e.online,plan:e.plan||'',card:w.card||'',src:e.src||'',note:'',noTopup:true,del:false};if(e.rwFix!=null)ne.rwFix=e.rwFix;if(e.void)ne.void=true;entries.set(id,ne);render();try{await db.doc('entries/'+id).set(ne);say('改回消費了，之後不會再自動改成轉帳。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}}
 async function fixFees(){
  if(!db||!ready)return;const ch=[];
- if(acctsReady)for(const[id,e]of entries){if(e.del||fixing.has(id)||e.kind!=='xfer'||!e.topup||e.to)continue;const tg=topTarget(e.merchant);if(tg)ch.push([id,{...e,to:tg}])}
+ if(acctsReady)for(const[id,e]of entries){if(e.del||fixing.has(id)||e.kind!=='xfer'||!e.topup||e.to)continue;const tg=topTarget(e.merchant,(e.from||'').replace(/^c:/,''));if(tg)ch.push([id,{...e,to:tg,toAuto:true}])}
  if(acctsReady)for(const[id,e]of entries){if(e.del||e.kind||fixing.has(id)||e.noTopup||!e.cid||e.isFee||e.opening)continue;if(!isTopup(e.merchant))continue;
-  const ne={kind:'xfer',from:'c:'+e.cid,to:topTarget(e.merchant),amt:e.amt,cur:e.cur||'TWD',twd:e.twd??null,t:e.t,shift:e.shift||0,merchant:e.merchant,note:'',src:e.src||'',topup:true,pay:e.pay||'',cty:e.cty||'台灣',online:!!e.online,plan:e.plan||'',was:{cid:e.cid,cat:e.cat||'',card:e.card||''},del:false};if(e.rwFix!=null)ne.rwFix=e.rwFix;if(e.void)ne.void=true;ch.push([id,ne])}
+  const ne={kind:'xfer',from:'c:'+e.cid,to:topTarget(e.merchant,e.cid),toAuto:true,amt:e.amt,cur:e.cur||'TWD',twd:e.twd??null,t:e.t,shift:e.shift||0,merchant:e.merchant,note:'',src:e.src||'',topup:true,pay:e.pay||'',cty:e.cty||'台灣',online:!!e.online,plan:e.plan||'',was:{cid:e.cid,cat:e.cat||'',card:e.card||''},del:false};if(e.rwFix!=null)ne.rwFix=e.rwFix;if(e.void)ne.void=true;ch.push([id,ne])}
  for(const[id,e]of entries){if(e.del||e.kind||fixing.has(id))continue;if(!(e.isFee||FEE_RE.test(e.merchant||'')))continue;
   const ne={...e,isFee:true};const pid=feeParent(id,e);const p=pid&&entries.get(pid);
   if(p){if(ne.feeFor!==pid)ne.feeFor=pid;
@@ -1415,7 +1453,29 @@ async function fixFees(){
  if(!ch.length)return;for(const[id,ne]of ch){fixing.add(id);entries.set(id,ne)}render();
  for(const[id,ne]of ch){try{await db.doc('entries/'+id).set(ne)}catch(_){}fixing.delete(id)}
 }
-function renderMore(){const b=$('moreBody');if(b)b.innerHTML=fxHTML()}
+const ruleChange=(r,x)=>{const c=r.cat?normCat(r.cat):x.cat;const ne={...x,cat:c};if(r.nc||c===DG)ne.noCount=true;else if(x.cat===DG&&c!==DG)ne.noCount=false;if(c===DG&&x.cat!==DG)ne.prevCat=x.cat;if(c!==DG&&x.cat===DG)delete ne.prevCat;return ne};
+const ruleTargets=r=>[...entries.entries()].filter(([,x])=>!x.del&&!x.kind&&!x.opening&&!x.isFee&&!FEE_RE.test(x.merchant||'')&&ruleHit(r,x.merchant)&&(ruleOf(x.merchant)||{has:""}).has.toLowerCase()===r.has.toLowerCase()).map(([k,x])=>[k,x,ruleChange(r,x)]).filter(([,x,ne])=>ne.cat!==x.cat||!!ne.noCount!==!!x.noCount);
+async function saveRules(){await db.doc('meta/rules').set({list:nameRules})}
+async function addRule(r){
+ nameRules=[r,...nameRules.filter(x=>x.has.toLowerCase()!==r.has.toLowerCase())];
+ try{await saveRules()}catch(err){say('規則存檔失敗：'+(err&&err.message||err));return}
+ if(view==='more')renderMore();const n=ruleTargets(r).length;
+ say('記住了：名稱有「'+r.has+'」就分到「'+(r.cat||'原本的分類')+'」'+(r.nc?'，不計入花費':'')+'。'+(n?'舊紀錄有 '+n+' 筆不一樣，要改的話到「更多」的名稱規則按「套用到舊紀錄」。':''));
+}
+async function applyRule(r){
+ const tg=ruleTargets(r);for(const[k,,ne]of tg)entries.set(k,ne);render();
+ try{for(const[k,,ne]of tg)await db.doc('entries/'+k).set(ne);say('改好了 '+tg.length+' 筆。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}
+ if(view==='more')renderMore();
+}
+function rulesHTML(){
+ const rows=nameRules.map((r,i)=>{const n=[...entries.values()].filter(x=>!x.del&&!x.kind&&!x.isFee&&ruleHit(r,x.merchant)).length;const m=ruleTargets(r).length;
+  return '<div class="rrule"><div><p class="nm">名稱有「'+esc(r.has)+'」<span class="ar">→</span>'+esc(r.cat?normCat(r.cat):'分類不變')+(r.nc?'，不計入花費':'')+'</p><p class="meta">符合 '+n+' 筆'+(m?'，其中 '+m+' 筆跟規則不一樣':'')+'</p>'+(m?'<button class="btn gh sm" type="button" data-rapply="'+i+'">套用到舊紀錄</button>':'')+'</div><button class="btn gh sm" type="button" data-rdel="'+i+'" aria-label="刪除規則「'+esc(r.has)+'」">刪除</button></div>'}).join('');
+ return '<details class="sec" id="ruleBox"'+(secOpen.has('rules')?' open':'')+'><summary>名稱規則（名稱包含就自動分類）</summary><div>'
+  +'<p class="meta">新記的和匯入的紀錄會照這裡分類，排越上面越優先。舊紀錄不會自己改，要改再按「套用到舊紀錄」。海外手續費一樣跟著它那筆消費。</p>'
+  +(rows||'<p class="meta">還沒有規則。改某一筆的分類時，勾「以後同名都這樣」也會加一條。</p>')
+  +'<form class="ed" id="ruleForm"><label>名稱包含<input name="has" type="text" autocomplete="off" placeholder="例：ktown4u" required></label><label>分到<select name="cat"><option value="">分類不變</option>'+CATS.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label><label class="chk"><input type="checkbox" name="nc"> 不計入花費（帳戶和卡片照樣加減）</label><div class="row"><button class="btn inv sm" type="submit">新增規則</button></div></form></div></details>';
+}
+function renderMore(){const b=$('moreBody');if(b)b.innerHTML=rulesHTML()+fxHTML()}
 function bindRec(){
  for(const id of ['rFrom','rTo'])if($(id))$(id).onchange=recHint;recHint();
  if($('rCat')&&$('rNo')){$('rNo').onchange=()=>{$('rNo').dataset.touched=1};$('rCat').onchange=()=>{if(!$('rNo').dataset.touched)$('rNo').checked=$('rCat').value===DG||$('rCat').value===DGIN}}
@@ -1461,6 +1521,8 @@ async function saveAccts(){statCache.clear();render();try{await db.doc('meta/acc
 function flatGroups(gs){return gs.flatMap(([,l])=>l)}
 const acctClick=async ev=>{
  const t=ev.target;
+ const ra=t.closest('[data-rapply]');if(ra){const r=nameRules[+ra.dataset.rapply];if(!r)return;const n=ruleTargets(r).length;if(!ra.dataset.sure){ra.dataset.sure=1;ra.textContent='確定改 '+n+' 筆？';ra.className='btn inv sm';return}await applyRule(r);return}
+ const rd=t.closest('[data-rdel]');if(rd){if(!rd.dataset.sure){rd.dataset.sure=1;rd.textContent='確定刪除？';return}nameRules=nameRules.filter((_,i)=>i!==+rd.dataset.rdel);try{await saveRules();say('規則刪掉了，舊紀錄不會變。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}renderMore();return}
  const ut=t.closest('[data-untop]');if(ut){await untop(ut.dataset.untop);return}
  if(t.id==='fxFetch'){fetchRates();return}
  if(t.id==='aOrder'){ordering=!ordering;openAcct=null;renderAcct();return}
@@ -1476,13 +1538,14 @@ const acctClick=async ev=>{
  const dl=t.closest('[data-adel]');if(dl){if(!dl.dataset.sure){dl.dataset.sure=1;dl.textContent='確定刪除？';return}accts=accts.filter(a=>a.id!==dl.dataset.adel);openAcct=null;await saveAccts();say('帳戶已刪除，之前記的消費還在。');return}
 };
 for(const el of ['acctBody','moreBody','addSlot'])$(el).addEventListener('click',acctClick);
-const acctToggle=ev=>{const d=ev.target;if(d.id==='fxBox')d.open?secOpen.add('fx'):secOpen.delete('fx');if(d.id==='newAcctBox')d.open?secOpen.add('newacct'):secOpen.delete('newacct')};
+const acctToggle=ev=>{const d=ev.target;if(d.id==='fxBox')d.open?secOpen.add('fx'):secOpen.delete('fx');if(d.id==='newAcctBox')d.open?secOpen.add('newacct'):secOpen.delete('newacct');if(d.id==='ruleBox')d.open?secOpen.add('rules'):secOpen.delete('rules')};
 for(const el of ['acctBody','moreBody'])$(el).addEventListener('toggle',acctToggle,true);
 $('acctBody').addEventListener('change',ev=>{const f=ev.target.closest('form.af');if(f&&ev.target.name==='type'){const l=f.elements.open.closest('label');l.firstChild.textContent=ev.target.value==='loan'?'那天還欠':'那天的餘額'}});
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const acctSubmit=async ev=>{
  ev.preventDefault();const f=ev.target;
  if(!db){say('資料還沒連上。');return}
+ if(f.id==='ruleForm'){const fe=f.elements;const has=fe.has.value.trim();if(!has){fe.has.focus();return}if(!fe.cat.value&&!fe.nc.checked){say('選一個分類，或勾不計入花費。');return}await addRule({has,cat:fe.cat.value,nc:fe.nc.checked&&fe.cat.value!==DG});return}
  if(f.id==='rForm'){
   const amt=num($('rAmt').value);if(isNaN(amt)||amt<=0){$('rAmt').focus();return}
   const dt=$('rDate').value;const t=dt?new Date(dt+'T12:00').getTime():Date.now();const note=$('rNote').value.trim();
@@ -1529,7 +1592,7 @@ const acctSubmit=async ev=>{
   if(diff){const ne={kind:'adj',acct:a.id,amt:diff,cur:acur(a),t:Date.now(),src:'manual',merchant:'',cat:'其他',del:false};entries.set(id,ne)}
   const blankO=a.open==null||a.open==='';if(a.unk||blankO){accts=accts.map(x=>x.id===a.id?{...x,unk:false,open:blankO?0:x.open}:x)}
   render();try{if(diff)await db.doc('entries/'+id).set(entries.get(id));if(a.unk||blankO)await db.doc('meta/accounts').set({list:accts,gorder:acctGorder});say(diff?'校正好了，'+a.name+' 現在是 '+fmtC(v,acur(a))+'（差 '+(diff>0?'+':'−')+fmtC(Math.abs(diff),acur(a))+'）。':a.name+' 的餘額本來就對。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}return}
- if(f.matches('form.tpick')){const id=f.dataset.tpick;const v=f.elements.v.value;const e=entries.get(id);if(!e)return;if(!v){f.elements.v.focus();return}const ne={...e,to:v};entries.set(id,ne);render();try{await db.doc('entries/'+id).set(ne);say('記好了：儲值到 '+endName(v)+'。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}return}
+ if(f.matches('form.tpick')){const id=f.dataset.tpick;const v=f.elements.v.value;const e=entries.get(id);if(!e)return;if(!v){f.elements.v.focus();return}const ne={...e,to:v,toAuto:false};entries.set(id,ne);render();try{await db.doc('entries/'+id).set(ne);say('記好了：儲值到 '+endName(v)+'。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}return}
  if(f.matches('form.af')){
   const el=f.elements;const name=el.name.value.trim();if(!name){el.name.focus();return}
   const open=num(el.open.value);const x={name,type:el.type.value,cur:el.cur.value||'TWD',group:el.group.value.trim(),open:isNaN(open)?null:open,openDate:el.openDate.value||dstr(Date.now()),alias:el.alias.value.trim(),unk:!!(el.unk&&el.unk.checked)};
@@ -1579,6 +1642,7 @@ render();
   entries.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat&&CMAP[x.cat])x.cat=CMAP[x.cat];entries.set(d.id,x)});
   ready=true;document.body.dataset.ready='1';$('status').textContent='資料存在你的 claude.ai 帳號裡，手機和電腦打開都是同一份。';render();fixFees();
  },err=>{clearTimeout(timer);$('status').textContent='讀取紀錄失敗：'+(err&&err.message||err)});
+ db.doc('meta/rules').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list))nameRules=s.data().list.filter(r=>r&&r.has).map(r=>({has:String(r.has),cat:r.cat?normCat(String(r.cat)):'',nc:!!r.nc}));if(view==='more'&&!document.activeElement?.closest?.('#moreBody'))renderMore()},()=>{});
  db.doc('meta/merchants').onSnapshot(s=>{if(s.exists)merch={...(s.data().map||{})};if(!(s.metadata&&s.metadata.fromCache))merchReady=true},()=>{});
  db.doc('meta/cards').onSnapshot(s=>{if(s.exists)cards=JSON.parse(JSON.stringify(s.data().list||[]));if(s.exists||!(s.metadata&&s.metadata.fromCache))cardsReady=true;render();if(view==='best')renderBest()},()=>{cardsReady=true;render()});
  db.doc('meta/points').onSnapshot(s=>{if(s.exists)points=JSON.parse(JSON.stringify(s.data().map||{}));render()},()=>{});
