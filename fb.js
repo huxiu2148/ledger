@@ -33,10 +33,20 @@ service cloud.firestore {
 const copyBtn=(id,label)=>'<button class="btn gh sm" type="button" data-copy="'+id+'" style="background:var(--bg)">'+label+'</button>';
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy]');if(!b)return;const el=$(b.dataset.copy);try{await navigator.clipboard.writeText(el.value||el.textContent);b.textContent='已複製'}catch(_){el.select&&el.select()}});
 let started=false;
-async function login(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(/popup/i.test(e.code||'')){await signInWithRedirect(auth,new GoogleAuthProvider())}else show('<h2>登入失敗</h2><p>'+esc(e.message||e)+'</p><button class="btn inv" id="fbLogin">再試一次</button>')}}
-getRedirectResult(auth).catch(()=>{});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function login(redirect){
+ const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+ if(redirect){try{sessionStorage.setItem('ledgerRedirect','1')}catch(_){}await signInWithRedirect(auth,p);return}
+ try{await signInWithPopup(auth,p)}
+ catch(e){const c=e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'){show(loginHtml('登入視窗關掉了，再試一次就好。'));return}
+  show(loginHtml('登入視窗沒有回來'+(standalone?'（從主畫面打開時偶爾會這樣）':'')+'。可以改用跳轉登入，或先用 Safari 打開網站登入。',true))}
+}
+const loginHtml=(msg,alt)=>'<h2>記帳</h2><p>用你的 Google 帳號登入。資料只存在你自己的 Firebase，只有這個帳號讀得到。</p>'+(msg?'<p class="msg">'+esc(msg)+'</p>':'')+'<button class="btn sig" id="fbLogin">用 Google 登入</button>'+(alt?'<button class="btn gh" id="fbLoginR" style="background:var(--tile)">改用跳轉登入</button>':'');
+let redirErr='';const redirP=getRedirectResult(auth).catch(e=>{redirErr=e.code||e.message||'redirect';});
 onAuthStateChanged(auth,async user=>{
- if(!user){window.ledgerWait=true;show('<h2>記帳</h2><p>用你的 Google 帳號登入。資料只存在你自己的 Firebase，只有這個帳號讀得到。</p><button class="btn sig" id="fbLogin">用 Google 登入</button>');return}
+ if(!user){window.ledgerWait=true;let back=false;try{back=sessionStorage.getItem('ledgerRedirect')==='1'}catch(_){}
+  if(back){show('<p>登入中…</p>');await redirP;try{sessionStorage.removeItem('ledgerRedirect')}catch(_){}if(auth.currentUser)return}
+  show(loginHtml(back||redirErr?'跳轉登入沒有成功'+(standalone?'，從主畫面打開的 App 有時會擋住。請先用 Safari 打開網站登入，或再按一次登入試試。':'，請再試一次。'):'',back||!!redirErr));return}
  let ok=true;try{await getDoc(doc(fs,'meta/cards'))}catch(e){ok=!/permission/i.test(e.code||e.message||'')}
  if(!ok){
   const tok=token();const {f,r}=rulesFor(user.uid,tok);
@@ -69,7 +79,7 @@ function renderCloud(user,tok){
    out.textContent='寫入 '+r.n+' 份。'+(c.bad?(c.bad.length?'有數字對不上：'+c.bad.join('、'):'核對過了：筆數、總金額和各卡本期應繳都和備份一樣。'):'');
   }catch(e){out.textContent='搬資料失敗：'+(e.message||e)}finally{ev.target.value=''}};
 }
-document.addEventListener('click',ev=>{const t=ev.target;if(t.id==='fbLogin')login();if(t.id==='fbRecheck')location.reload();if(t.id==='fbOut')signOut(auth).then(()=>location.reload())});
+document.addEventListener('click',ev=>{const t=ev.target;if(t.id==='fbLogin')login(false);if(t.id==='fbLoginR')login(true);if(t.id==='fbRecheck')location.reload();if(t.id==='fbOut')signOut(auth).then(()=>location.reload())});
 let busy=false,pending=null;
 function startInbox(){
  onValue(ref(rdb,'inbox'),async snap=>{pending=snap.val()||{};if(busy)return;busy=true;
