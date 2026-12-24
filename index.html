@@ -387,6 +387,11 @@ button.mrow{width:100%;border:0;border-top:1px solid var(--line);font:inherit;fo
 .g2>*{min-width:0}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
+.incl{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-size:14px;color:var(--dim)}
+.incl b{font:600 17px var(--num);color:var(--pos);font-variant-numeric:tabular-nums}
+.it .am.pos{color:var(--pos)}
+.it.inc .ci{background:color-mix(in srgb,var(--pos) 16%,transparent)}
+.day h3 .pinc{font-style:normal;color:var(--pos);margin-inline-end:10px}
 
 #fbGate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px 16px 48px}#fbGate .tile{max-width:560px;margin:0 auto;display:grid;gap:14px}#fbGate .json{min-height:140px}#fbGate ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}#cloudBox{display:grid;gap:10px}#cloudBox .json{min-height:64px}
 .app{padding-top:calc(4px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(120px + env(safe-area-inset-bottom))}#fbGate{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(48px + env(safe-area-inset-bottom))}
@@ -409,6 +414,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
    <p class="lab" id="heroLab">本月支出</p>
    <p class="num" id="big"><small>NT$</small>0</p>
    <p class="meta" id="sub">這個月還沒有紀錄</p>
+   <p class="incl" id="incL" hidden></p>
    <p class="fx" id="fx"></p>
    <div class="days" id="days" aria-hidden="true"></div>
    <div class="axis" id="axis" aria-hidden="true"></div>
@@ -851,9 +857,9 @@ let view='home',openCard=null,cardKey={};
 const recon={};const secOpen=new Set();
 
 /* ---------- 記帳 view ---------- */
-function monthList(){
+function monthList(withInc){
  const a=new Date(Y,M,1).getTime(),b=new Date(Y,M+1,1).getTime();
- return [...entries.entries()].map(([id,e])=>({id,...e})).filter(e=>!e.del&&!e.opening&&!e.kind&&e.t>=a&&e.t<b).sort((x,y)=>y.t-x.t);
+ return [...entries.entries()].map(([id,e])=>({id,...e})).filter(e=>!e.del&&!e.opening&&(!e.kind||(withInc&&e.kind==='income'))&&e.t>=a&&e.t<b).sort((x,y)=>y.t-x.t);
 }
 function render(){
  statCache.clear();saveFast();
@@ -865,6 +871,7 @@ function render(){
  const approx=list.some(e=>e.cur!=='TWD'&&(e.twd==null||e.twd===''));
  $('big').innerHTML='<small>'+(approx?'約 NT$':'NT$')+'</small>'+esc(fmt(total));$('big').classList.toggle('long',fmt(total).length>7);
  const dim=new Date(Y,M+1,0).getDate();const days=isNow?now.getDate():dim;
+ {const a0=new Date(Y,M,1).getTime(),b0=new Date(Y,M+1,1).getTime();let inc=0,ni=0;for(const e of entries.values())if(!e.del&&!e.void&&!e.opening&&!e.noCount&&e.kind==='income'&&e.t>=a0&&e.t<b0){inc+=twd(e);ni++}const il=$('incL');if(il){il.hidden=!ni;il.innerHTML=ni?'<span>'+(M+1)+' 月收入</span><b>+'+esc(fmt(inc))+'</b><span class="meta">'+ni+' 筆</span>':''}}
  $('sub').textContent=all.length?(list.length+' 筆 · 日均 '+fmt(total/days)+(nX?' · '+nX+' 筆不計入':'')):'這個月還沒有紀錄';
  const fees=list.reduce((s,e)=>s+feeOf(e),0);
  $('fx').textContent=(approx?'外幣先用估計匯率換算，可在紀錄裡改成帳單上的台幣金額。':'')+(fees?(' 含海外手續費 '+fmt(fees)+' 元。'):'');
@@ -888,7 +895,7 @@ function render(){
   const [dO,dI]=sumOf(DG,DGIN);tile($('dgT'),'💟',dO,dI);const [hO,hI]=sumOf(HT,HTIN);tile($('htT'),'💝',hO,hI);}
  if(view==='cards')renderCards();if(view==='acct')renderAcct();if(view==='more'&&!document.activeElement?.closest?.('#moreBody'))renderMore();
  if(editing&&editing!=='new'){dirty=true;return}
- renderList(monthList());pickBar();
+ renderList(monthList(true));pickBar();
 }
 const CATI={'餐飲':'🍜','交通':'🚇','購物':'🛍️','生活':'🧺','娛樂':'🎤','訂閱':'🔁','旅遊':'✈️','醫療':'💊','繳費':'🧾','💟 代購':'💟','個人':'👤','💝':'💝','其他':'📦'};
 const catName=c=>c==='💟 代購'?'💟':c==='💟 代購收款'?'💟 收款':c;
@@ -901,15 +908,43 @@ function rowHTML(e,extra){
  const f=feeOf(e);
  return '<div data-wrap="'+esc(e.id)+'"><button class="it'+(e.void?' void':'')+(pick&&pick.has(e.id)?' picked':'')+'" data-id="'+esc(e.id)+'"'+(pick?' aria-pressed="'+pick.has(e.id)+'"':'')+'><span class="ci" data-k="'+catIx(e.cat)+'" aria-hidden="true">'+(CATI[e.cat]||'📦')+'</span><span><span class="mc" style="display:block">'+esc(e.merchant||'（沒有商家名稱）')+'</span><span class="mt" style="display:block"><b>'+esc(e.void?'已作廢':e.cat)+'</b>'+(meta?' · '+meta:'')+'</span>'+(extra||'')+'</span><span class="am'+(e.amt<0||e.void?' neg':'')+'">'+esc(amtText(e))+(e.cur!=='TWD'?'<small>≈ '+esc(fmt(twd(e)))+'</small>':'')+'</span></button>'+(f?'<div class="fee"><span>海外手續費 1.5%</span><span>'+esc(fmt(f))+'</span></div>':'')+'</div>';
 }
+const INCI={'薪資':'💼','獎金':'🎉','💟 代購收款':'💟','💝 收款':'💝','利息':'🏦','回饋':'🎁','投資':'📈','退款':'↩️','其他收入':'💵'};
+function incRowHTML(e){
+ const d=new Date(e.t);const cur=e.cur||curOfEnd(e.to)||'TWD';
+ const meta=[pad(d.getHours())+':'+pad(d.getMinutes()),e.to?(e.to.startsWith('c:')?'折抵 '+esc(endName(e.to)):esc(endName(e.to))):'',e.noCount?'不計入收入':'',e.void?'已作廢':''].filter(Boolean).join(' · ');
+ const amt=cur==='TWD'?fmt2(e.amt):fmtA(e.amt,cur);
+ return '<div data-wrap="'+esc(e.id)+'"><button class="it inc'+(e.void?' void':'')+'" data-id="'+esc(e.id)+'"><span class="ci" data-k="inc" aria-hidden="true">'+(INCI[e.cat]||'💵')+'</span><span><span class="mc" style="display:block">'+esc(e.note||e.merchant||catName(e.cat||'收入'))+'</span><span class="mt" style="display:block"><b>'+esc(catName(e.cat||'其他收入'))+'</b>'+(meta?' · '+meta:'')+'</span></span><span class="am pos">+'+esc(amt)+(cur!=='TWD'?'<small>≈ '+esc(fmt(twd(e)))+'</small>':'')+'</span></button></div>';
+}
+function openIncEditor(id){
+ if(!db){say('資料還沒連上，暫時不能編輯。');return}
+ if(editing)closeEditor();const e={...entries.get(id)};if(!e||e.kind!=='income')return;editing=id;
+ const host=document.querySelector('[data-wrap="'+CSS.escape(id)+'"]');if(!host)return;
+ const cats=INCATS.includes(e.cat)?INCATS:[...INCATS,e.cat];
+ host.insertAdjacentHTML('beforeend','<form class="ed" id="edForm"><div class="g2"><label>金額<input id="iAmt" class="amt" type="text" inputmode="decimal" autocomplete="off" value="'+esc(e.amt)+'" required></label><label>類別<select id="iCat">'+cats.map(c=>opt(c,e.cat,catName(c))).join('')+'</select></label></div>'
+  +'<label>存進哪裡<select id="iTo">'+acctOpts(e.to,true,false)+'</select></label><p class="meta" id="iCur"></p>'
+  +'<label>時間<input id="iT" type="datetime-local" value="'+esc(dtl(e.t))+'"></label>'
+  +'<label>備註<input id="iNote" type="text" autocomplete="off" value="'+esc(e.note||'')+'"></label>'
+  +'<label class="chk"><input type="checkbox" id="iNo"'+(e.noCount?' checked':'')+'> 不計入收入（帳戶和卡片照樣加減）</label>'
+  +'<div class="row"><button class="btn inv sm">儲存</button><button type="button" class="btn gh sm" id="iCancel" style="background:var(--bg)">取消</button><button type="button" class="btn gh sm" id="iDel" style="background:var(--bg)">刪除</button></div></form>');
+ const f=$('edForm');const cu=()=>{const c=curOfEnd($('iTo').value);$('iCur').textContent=c==='TWD'?'':'金額用 '+c+' 填';};cu();$('iTo').onchange=cu;
+ $('iCat').onchange=()=>{if(!$('iNo').dataset.touched)$('iNo').checked=$('iCat').value===DGIN||$('iCat').value===HTIN};$('iNo').onchange=()=>{$('iNo').dataset.touched=1};
+ $('iCancel').onclick=closeEditor;
+ $('iDel').onclick=ev=>{const b=ev.currentTarget;if(b.dataset.sure){remove(id);closeEditor()}else{b.dataset.sure=1;b.textContent='確定刪除？';b.className='btn inv sm';b.style.background=''}};
+ f.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();closeEditor()}});
+ f.onsubmit=async ev=>{ev.preventDefault();const amt=num($('iAmt').value);if(isNaN(amt)){$('iAmt').focus();return}const t=new Date($('iT').value).getTime();const to=$('iTo').value;
+  const ne={...e,amt,to,cur:curOfEnd(to),cat:$('iCat').value,t:isNaN(t)?e.t:t,note:$('iNote').value.trim(),noCount:$('iNo').checked,del:false};delete ne.id;if(ne.cur!==e.cur)delete ne.twd;
+  entries.set(id,ne);closeEditor();render();try{await db.doc('entries/'+id).set(ne);say('已儲存。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}};
+ $('iAmt').focus({preventScroll:true});if(host.scrollIntoView)host.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
 function renderList(list){
  const q=$('q').value.trim().toLowerCase();
- if(q)list=list.filter(e=>[e.merchant,e.note,e.cat,e.card,cardById(e.cid)?.name].join(' ').toLowerCase().includes(q));
+ if(q)list=list.filter(e=>[e.merchant,e.note,e.cat,catName(e.cat||''),e.card,cardById(e.cid)?.name,e.kind==='income'?'收入 '+endName(e.to):''].join(' ').toLowerCase().includes(q));
  if(!list.length){$('list').innerHTML='<p class="empty">'+(q?'找不到符合的紀錄。':(ready?'這個月還沒有紀錄。按「記一筆」，或匯入捷徑記下的檔案。':''))+'</p>';return}
  const g=new Map();
  list.forEach(e=>{const d=new Date(e.t);const k=(d.getMonth()+1)+' 月 '+d.getDate()+' 日 週'+WD[d.getDay()];if(!g.has(k))g.set(k,[]);g.get(k).push(e)});
  $('list').innerHTML=[...g].map(([k,arr])=>{
-  const sum=arr.filter(e=>!e.noCount).reduce((s,e)=>s+spendOf(e),0);
-  return '<section class="day"><h3><span>'+esc(k)+'</span><span>'+esc(fmt(sum))+'</span></h3>'+arr.map(e=>rowHTML(e)).join('')+'</section>'}).join('');
+  const sp=arr.filter(e=>!e.kind);const sum=sp.filter(e=>!e.noCount&&!e.void).reduce((s,e)=>s+spendOf(e),0);const inc=arr.filter(e=>e.kind==='income'&&!e.noCount&&!e.void).reduce((s,e)=>s+twd(e),0);
+  return '<section class="day"><h3><span>'+esc(k)+'</span><span>'+(inc?'<em class="pinc">+'+esc(fmt(inc))+'</em>':'')+(sp.length||!inc?esc(fmt(sum)):'')+'</span></h3>'+arr.map(e=>e.kind==='income'?incRowHTML(e):rowHTML(e)).join('')+'</section>'}).join('');
 }
 
 /* ---------- editor ---------- */
@@ -946,7 +981,7 @@ let ncAuto=false;
 function setCat(c,focus){const nb=$('fNo');if(nb&&!nb.dataset.touched){if(isNC(c)&&!nb.checked){nb.checked=true;ncAuto=true}else if(!isNC(c)&&ncAuto){nb.checked=false;ncAuto=false}}selCat=c;document.querySelectorAll('#edForm .chip').forEach(b=>{const on=b.dataset.cat===c;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()})}
 function closeEditor(){
  const f=$('edForm');if(f)f.remove();const was=editing;editing=null;$('addSlot').innerHTML='';$('addSlot').className='';document.body.classList.remove('sheeted');
- dirty=false;renderList(monthList());if(view==='cards')renderCards();
+ dirty=false;renderList(monthList(true));if(view==='cards')renderCards();
  if(was&&was!=='new'){const b=document.querySelector('.it[data-id="'+CSS.escape(was)+'"]');if(b)b.focus({preventScroll:true})}
 }
 function formEntry(e){
@@ -1005,7 +1040,7 @@ f.querySelector('.chips').addEventListener('click',ev=>{const b=ev.target.closes
 let lastDel=null;
 async function remove(id){
  const e=entries.get(id);if(!e)return;const ne={...e,del:true};entries.set(id,ne);editing=null;render();
- lastDel={id,e};$('toastTxt').textContent='已刪除「'+(e.merchant||'這筆')+'」';$('toast').hidden=false;
+ lastDel={id,e};$('toastTxt').textContent='已刪除「'+(e.merchant||e.note||(e.kind==='income'?catName(e.cat||'收入'):'')||'這筆')+'」';$('toast').hidden=false;
  clearTimeout(remove.t);remove.t=setTimeout(()=>{$('toast').hidden=true;lastDel=null},8000);
  try{await db.doc('entries/'+id).set(ne)}catch(err){say('刪除失敗：'+(err&&err.message||err))}
 }
@@ -1346,7 +1381,7 @@ document.addEventListener('pointerdown',ev=>{if(editing==='new'&&$('addSlot').cl
 $('prev').onclick=()=>{M--;if(M<0){M=11;Y--}if(editing)closeEditor();render()};
 $('next').onclick=()=>{M++;if(M>11){M=0;Y++}if(editing)closeEditor();render()};
 $('addBtn').onclick=()=>{if(editing==='new'){closeEditor();return}openAdd()};
-$('q').oninput=()=>{if(!editing||editing==='new')renderList(monthList())};
+$('q').oninput=()=>{if(!editing||editing==='new')renderList(monthList(true))};
 let pick=null,catAll=false;
 $('catMore').onclick=()=>{catAll=!catAll;render()};
 function pickBar(){const b=$('pickBar');if(!b)return;const dis=pick&&pick.size?'':' disabled';
@@ -1362,7 +1397,7 @@ document.addEventListener('click',ev=>{const t=ev.target;if(!t.id||!t.id.startsW
  if(t.id==='pkStart'){if(editing)closeEditor();pick=new Set();renderList(monthList());pickBar();const b=$('pkEnd');if(b)b.focus()}
  if(t.id==='pkEnd'){pick=null;renderList(monthList());pickBar();const b=$('pkStart');if(b)b.focus()}
  if(t.id==='pkOn')pickApply(DG);if(t.id==='pkHt')pickApply(HT);if(t.id==='pkOff')pickApply(null)});
-const listClick=ev=>{const b=ev.target.closest('.it');if(!b)return;if(pick){const id=b.dataset.id;const e=entries.get(id);if(!e||e.opening)return;pick.has(id)?pick.delete(id):pick.add(id);b.classList.toggle('picked',pick.has(id));b.setAttribute('aria-pressed',pick.has(id));pickBar();return}if(editing===b.dataset.id){closeEditor();return}openEditor(b.dataset.id)};
+const listClick=ev=>{const b=ev.target.closest('.it');if(!b)return;if(pick){const id=b.dataset.id;const e=entries.get(id);if(!e||e.opening||e.kind)return;pick.has(id)?pick.delete(id):pick.add(id);b.classList.toggle('picked',pick.has(id));b.setAttribute('aria-pressed',pick.has(id));pickBar();return}if(editing===b.dataset.id){closeEditor();return}const ee=entries.get(b.dataset.id);if(ee&&ee.kind==='income')openIncEditor(b.dataset.id);else openEditor(b.dataset.id)};
 $('list').addEventListener('click',listClick);
 $('cardsBody').addEventListener('click',async ev=>{
  {const sc=ev.target.closest&&ev.target.closest('[data-stxclr]');if(sc){delete recon[sc.dataset.stxclr];renderCards();return}}
