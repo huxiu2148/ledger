@@ -349,12 +349,18 @@ body[data-ready][data-view=more] .status{display:block}
 .rrule .nm{font-weight:600;margin:0}.rrule .ar{color:var(--dim);margin:0 6px}.rrule .meta{margin:2px 0 8px}.rrule>.btn{flex:none}
 #ruleForm{margin-top:12px}
 
+.best .why{margin-top:4px}.best .unv{margin:6px 0 0;font-size:13px;color:light-dark(#8a5a00,#e0b040)}
+
+.fav .favr{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fav .favr small{display:block;color:var(--dim);font-size:12px;margin-top:2px}.fav .favr .fb{text-align:right;font-weight:600}.fav .favr .fb small{display:inline;margin:0}
+
 #fbGate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px 16px 48px}#fbGate .tile{max-width:560px;margin:0 auto;display:grid;gap:14px}#fbGate .json{min-height:140px}#fbGate ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}#cloudBox{display:grid;gap:10px}#cloudBox .json{min-height:64px}
 .app{padding-top:calc(4px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(120px + env(safe-area-inset-bottom))}#fbGate{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body data-view="home">
 <div id="fbGate"><section class="tile" id="fbGateBody"><p>正在連線…</p></section></div>
+<script>try{if(localStorage.getItem("ledgerFast"))document.getElementById("fbGate").hidden=true}catch(_){}</script>
 <div class="app">
  <header class="top">
   <h1 id="vTitle">記帳</h1>
@@ -393,6 +399,7 @@ body[data-ready][data-view=more] .status{display:block}
     <label>國家<select id="bCty"><option>台灣</option><option>日本</option><option>韓國</option><option>泰國</option><option>新加坡</option><option>美國</option><option>歐洲</option><option>中國</option><option>其他</option></select></label></div>
     <label>通路<select id="bOn"><option value="0">實體店</option><option value="1">網購</option></select></label>
    </form></section>
+   <div id="bFav"></div>
    <div id="bOut" class="col"></div>
   </div>
  <div class="v-acct col"><div id="acctBody" class="col"></div></div>
@@ -542,7 +549,7 @@ const rNC=m=>{const r=ruleOf(m);return r&&(r.nc||r.cat===DG)?{noCount:true}:{}};
 const FEE_RE=/手續費|foreign (transaction )?fee/i;const DG='💟 代購';const CMAP={'日用':'生活','帳單':'繳費','代購':DG};const normCat=c=>CMAP[c]||c;
 const PRE_RULES=[[/Netflix|Spotify|YouTube ?Premium|Apple\.com\/bill|iCloud|Disney\+|KKBOX|ChatGPT|OpenAI|Claude\.ai|Anthropic|Notion|Adobe|Microsoft 365|Google One|Nintendo Switch Online|PlayStation Plus|Xbox Game Pass|訂閱/i,'訂閱'],[/Agoda|Booking\.com|Airbnb|Klook|KKday|Trip\.com|Expedia|Hotels\.com|飯店|酒店|旅館|民宿|星宇航空|長榮航空|中華航空|華航|台灣虎航|虎航|樂桃|Peach|酷航|Scoot|Airlines|Airways|Hotel/i,'旅遊']];
 const RULES=[
- [/Uber ?Eats|foodpanda|全家|7-?ELEVEN|7-11|統一超商|萊爾富|OK ?mart|OK超商|麥當勞|肯德基|摩斯|星巴克|路易莎|cama|85度C|餐|食|飲|咖啡|麵|飯|早餐|便當|小吃/i,'餐飲'],
+ [/Uber ?Eats|foodpanda|全家|7-?ELEVEN|7-11|統一超商|萊爾富|OK ?mart|OK超商|麥當勞|肯德基|摩斯|星巴克|路易莎|cama|85度C|餐|食|飲|咖啡|麵|飯|早餐|便當|小吃|樂雅樂|鼎泰豐|八方雲集|鬍鬚張|海底撈|呷哺|築間|50嵐|拉亞|爭鮮|藏壽司|壽司郎|王品|瓦城|欣葉|饗食天堂|陶板屋|西堤|石二鍋|老四川|三媽|乾杯|春水堂|清心福全|迷客夏|可不可|CoCo都可|大苑子|COMEBUY|鮮茶道|貢茶|漢堡王|必勝客|達美樂|拿坡里|頂呱呱|丹丹|Subway|吉野家|鍋|壽司|拉麵|燒肉|牛排|咖哩|居酒屋|餐酒|甜點|蛋糕|麵包|烘焙|豆漿|飯糰|手搖|茶飲/i,'餐飲'],
  [/捷運|台鐵|臺鐵|高鐵|客運|公車|Uber|計程車|大車隊|悠遊卡|一卡通|加油|中油|台塑石油|停車|iRent|GoShare|WeMo|YouBike/i,'交通'],
  [/全聯|家樂福|好市多|Costco|美廉社|大潤發|屈臣氏|康是美|寶雅|IKEA|無印|大創|小北/i,'日用'],
  [/中華電信|台灣大哥大|遠傳|亞太|台電|台灣電力|自來水|水費|瓦斯|電費|保險|保費|管理費/i,'帳單'],
@@ -661,11 +668,15 @@ const WD='日一二三四五六';
 const dstr=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const twd=e=>e.cur==='TWD'?e.amt:(e.twd!=null&&e.twd!==''?+e.twd:e.amt*(rates[e.cur]||1));
 const ctyOf=e=>e.cty||CTY_OF[e.cur]||'台灣';
-const isOvs=e=>ctyOf(e)!=='台灣'||e.cur!=='TWD';
+let feeKids=new Set();
+const hasFeeRow=e=>!!(e&&e.id&&feeKids.has(e.id));
+const isOvs=e=>ctyOf(e)!=='台灣'||e.cur!=='TWD'||hasFeeRow(e);
+const ONLINE_RE=/^(EXIMBAY|PL\*|LINEPAYON|SHOPLINE|TOSS\*|PAYPAL|GOOGLE ?\*|APPLE\.COM|藍新|綠界|街口網購|PINDUODUO|拼多多|淘寶|TAOBAO|天貓|AMAZON|GITHUB|ANTHROPIC|OPENAI|CLAUDE|NETFLIX|SPOTIFY|DISNEY|KKDAY|KLOOK|AGODA|BOOKING|AIRBNB|TRIP\.COM|WEVERSE|BERRIZ|TOKUKAI|KTOWN4U|STEAM|NINTENDO)/i;
+const isOnl=e=>e.online===true||ONLINE_RE.test(String(e.merchant||'').trim());
 const cardById=id=>cards.find(c=>c.id===id);
 const fmt2=n=>(Math.round(n*100)/100).toLocaleString('zh-TW',{minimumFractionDigits:0,maximumFractionDigits:2});
 function feeOf(e){
- const c=cardById(e.cid);if(!c||e.void||e.del||e.isFee||e.noFee||!isOvs(e))return 0;
+ const c=cardById(e.cid);if(!c||e.void||e.del||e.isFee||e.noFee||hasFeeRow(e)||!isOvs(e))return 0;
  if(c.feeFree&&(c.feeFree.pay||[]).includes(e.pay)&&(c.feeFree.cty||[]).includes(ctyOf(e))&&!(c.feeFree.offline&&e.online))return 0;
  return Math.round(twd(e)*0.015);
 }
@@ -685,9 +696,9 @@ function ruleOk(r,e){
  const d=dstr(e.t);if(r.from&&d<r.from)return false;if(r.to&&d>r.to)return false;
  if(r.plan&&(e.plan||'')!==r.plan)return false;
  const o=isOvs(e);if(r.ovs==='dom'&&o)return false;if(r.ovs==='ovs'&&!o)return false;
- if(r.online===true&&!e.online)return false;if(r.online===false&&e.online)return false;
+ const onl=isOnl(e);if(r.online===true&&!onl)return false;if(r.online===false&&onl)return false;
  if(r.cty&&r.cty.length&&!r.cty.includes(ctyOf(e)))return false;
- const p=e.pay||'實體卡';if(r.pay&&r.pay.length&&!r.pay.includes(p))return false;if(r.payNot&&r.payNot.includes(p))return false;
+ const pn=x=>String(x||'').replace(/\s+/g,'').toLowerCase();const p=pn(e.pay||'實體卡');if(r.pay&&r.pay.length&&!r.pay.map(pn).includes(p))return false;if(r.payNot&&r.payNot.map(pn).includes(p))return false;
  if(r.cats&&r.cats.length){const ec=normCat(e.cat===DG?(e.prevCat||guessCat(e.merchant)):(e.cat||guessCat(e.merchant)));if(!r.cats.map(normCat).includes(ec))return false}
  if(r.kNot&&r.kNot.length){const m=(e.merchant||'').toLowerCase();if(r.kNot.some(k=>m.includes(String(k).toLowerCase())))return false}
  if(r.wkend&&![0,6].includes(new Date(e.t).getDay()))return false;
@@ -704,13 +715,13 @@ function calcReward(c,e,used){
  const excl=(c.excl||[]).some(k=>m.includes(String(k).toLowerCase()));
  const b=c.base||{dom:0,ovs:0};
  let best={rate:excl?0:(isOvs(e)?b.ovs:b.dom),n:excl?'不回饋通路':'一般消費',key:'base',cap:b.cap};let matched=false;
- (c.rules||[]).forEach((r,i)=>{if(r.add||!ruleOk(r,e))return;if(r.rate>best.rate||(!matched&&r.rate>=best.rate)){best={rate:r.rate,n:r.n,key:r.capKey||'r'+i,cap:r.cap};matched=true}});
+ (c.rules||[]).forEach((r,i)=>{if(r.add||!ruleOk(r,e))return;if(r.rate>best.rate||(!matched&&r.rate>=best.rate)){best={rate:r.rate,n:r.n,key:r.capKey||'r'+i,cap:r.cap,rule:r};matched=true}});
  const parts=[best];
- (c.rules||[]).forEach((r,i)=>{if(!r.add||!ruleOk(r,e)||(excl&&!r.k))return;const key=r.capKey||'r'+i;if(parts.some(p=>p.key===key))return;parts.push({rate:r.rate,n:r.n,key,cap:r.cap})});
+ (c.rules||[]).forEach((r,i)=>{if(!r.add||!ruleOk(r,e)||(excl&&!r.k))return;const key=r.capKey||'r'+i;if(parts.some(p=>p.key===key))return;parts.push({rate:r.rate,n:r.n,key,cap:r.cap,rule:r})});
  let total=0;const names=[];
- for(const p of parts){let v=amt*p.rate/100;if(p.cap!=null&&v>0){const u=used[p.key]||0;v=Math.max(0,Math.min(v,p.cap-u));used[p.key]=u+v}total+=v;if(p.rate)names.push(/%/.test(p.n)?p.n:p.n+' '+p.rate+'%')}
+ const info=[];for(const p of parts){let v=amt*p.rate/100;let left=null;if(p.cap!=null&&v>0){const u=used[p.key]||0;left=Math.max(0,p.cap-u);v=Math.max(0,Math.min(v,p.cap-u));used[p.key]=u+v}total+=v;if(p.rate){names.push(/%/.test(p.n)?p.n:p.n+' '+p.rate+'%');info.push({n:p.n,rate:p.rate,cap:p.cap,left,v,rule:p.rule||null})}}
  if(c.floor)total=total>=0?Math.floor(total):Math.ceil(total);
- return {r:total,label:names.join(' + ')||'沒有回饋',rate:parts.reduce((s,p)=>s+p.rate,0),matched};
+ return {r:total,label:names.join(' + ')||'沒有回饋',rate:parts.reduce((s,p)=>s+p.rate,0),matched,info,excl};
 }
 function cardEntries(c,k){return [...entries.entries()].map(([id,e])=>({id,...e})).filter(e=>!e.del&&(e.cid===c.id||(e.kind==='xfer'&&e.from==='c:'+c.id))&&cycleKey(c,e.t,e.shift)===k).sort((a,b)=>a.t-b.t)}
 function redeemIn(c,k){const p=points[c.id];if(!p)return 0;return (p.ev||[]).filter(x=>x.kind==='redeem'&&cycleKey(c,new Date(x.d+'T12:00').getTime(),0)===k).reduce((s,x)=>s+(+x.pts||0),0)}
@@ -754,7 +765,7 @@ function monthList(){
  return [...entries.entries()].map(([id,e])=>({id,...e})).filter(e=>!e.del&&!e.opening&&!e.kind&&e.t>=a&&e.t<b).sort((x,y)=>y.t-x.t);
 }
 function render(){
- statCache.clear();
+ statCache.clear();saveFast();
  const isNow=Y===now.getFullYear()&&M===now.getMonth();
  $('ml').textContent=Y+'.'+pad(M+1);
  $('heroLab').textContent=(M+1)+' 月支出';
@@ -1123,7 +1134,7 @@ function bestCards(q){
   if(c.group&&c.cur&&q.cty==='台灣')continue;
   const pays=[...new Set([q.pay||'實體卡','實體卡','Apple Pay','LINE Pay',...(c.payOpts||[])])].filter(p=>p===(q.pay||'實體卡')||!((p==='台新Pay+'&&(q.online||!['日本','韓國'].includes(q.cty)))||(['台新Pay','台灣Pay'].includes(p)&&q.cty!=='台灣')));
   const plans=c.plans?['',...c.plans]:[''];let best=null;
-  const k=curKey(c);const used0=stats(c,k).used;
+  const k=curKey(c);const used0=ready?stats(c,k).used:((fastUsed[c.id]&&fastUsed[c.id].k===k)?{...fastUsed[c.id].used}:{});
   for(const pay of pays)for(const plan of plans){
    const e={t:q.t,amt:q.amt,cur:'TWD',merchant:q.merchant,pay,cty:q.cty,online:q.online,cid:c.id,plan};
    const r=calcReward(c,e,{...used0});const f=feeOf(e);const net=r.r-f;
@@ -1133,18 +1144,51 @@ function bestCards(q){
  }
  return out.sort((a,b)=>b.net-a.net);
 }
+let fastUsed={},favCache=null,fastT=null;
+function favList(){
+ if(!ready)return favCache||[];const since=Date.now()-120*864e5;const m=new Map();
+ for(const e of entries.values()){if(e.del||e.void||e.kind||e.isFee||!e.merchant||e.t<since||FEE_RE.test(e.merchant))continue;const k=e.merchant.trim();if(!m.has(k))m.set(k,[]);m.get(k).push(e)}
+ const mode=a=>{const c={};let b=null;for(const x of a){c[x]=(c[x]||0)+1;if(b==null||c[x]>c[b])b=x}return b};
+ return [...m].filter(([,l])=>l.length>=2).sort((a,b)=>b[1].length-a[1].length).slice(0,8).map(([mer,l])=>{const am=l.map(x=>twd(x)).sort((a,b)=>a-b);return {mer,n:l.length,amt:Math.round(am[am.length>>1]),pay:mode(l.map(x=>x.pay||'實體卡')),cty:mode(l.map(ctyOf)),online:mode(l.map(x=>isOnl(x)?1:0))===1}});
+}
+function renderFav(show){
+ const el=$('bFav');if(!el)return;if(!show||!cards.length){el.innerHTML='';return}
+ const fl=favList();if(!fl.length){el.innerHTML='';return}
+ const t=Date.now();
+ el.innerHTML='<section class="tile fav"><h2 class="h2">常用商家</h2><p class="meta">點一下就幫你算好，金額用你平常刷的，可以再改。</p>'+fl.map((f,i)=>{const b=bestCards({amt:f.amt,merchant:f.mer,pay:f.pay,cty:f.cty,online:f.online,t})[0];
+  return '<button class="favr" type="button" data-fav="'+i+'"><span><b>'+esc(f.mer)+'</b><small>約 '+esc(fmt(f.amt))+' 元 · '+esc(f.pay)+'</small></span><span class="fb">'+(b?esc(b.c.short||b.c.name)+' <small>'+esc(fmt2(b.r.rate))+'%'+(b.plan?' · 切'+esc(b.plan):'')+'</small>':'')+'</span></button>'}).join('')+'</section>';
+}
+function loadFast(){
+ try{const v=JSON.parse(localStorage.getItem('ledgerFast')||'null');if(!v||v.v!==1)return;if(!cards.length&&Array.isArray(v.cards)){cards=v.cards;cardsReady=true}fastUsed=v.used||{};favCache=v.fav||null}catch(_){}
+}
+function saveFast(){
+ clearTimeout(fastT);fastT=setTimeout(()=>{if(!ready||!cardsReady||!cards.length)return;try{const used={};for(const c of cards){const k=curKey(c);used[c.id]={k,used:stats(c,k).used}}
+  const cl=cards.map(c=>{const {last4,dpan,...r}=c;return r});localStorage.setItem('ledgerFast',JSON.stringify({v:1,at:Date.now(),cards:cl,used,fav:favList()}))}catch(_){}},1500);
+}
+function focusPick(){const m=$('bMer');if(m)setTimeout(()=>{try{m.focus({preventScroll:true})}catch(_){}},50)}
 function renderBest(){
  const amt=num($('bAmt').value);const box=$('bOut');
  if(!cardsReady||!cards.length){box.innerHTML='<p class="empty">卡片資料還沒載入。</p>';return}
+ renderFav(!(amt>0));
  if(!(amt>0)){box.innerHTML='<p class="empty">輸入金額，就會列出九張卡誰回饋最多。</p>';return}
  const t=new Date(($('bDate').value||dstr(Date.now()))+'T12:00').getTime();
  const q={amt,merchant:$('bMer').value.trim(),pay:$('bPay').value,cty:$('bCty').value,online:$('bOn').value==='1',t};
  const res=bestCards(q);const anyMatch=res.some(x=>x.r.matched);
  box.innerHTML=(q.merchant&&!anyMatch?'<p class="msg">「'+esc(q.merchant)+'」沒有對到任何卡的指定通路，下面按一般回饋算。</p>':'')
- +res.slice(0,9).map((x,i)=>'<section class="tile best'+(i===0?' top':'')+'"><div class="kv"><span class="cn">'+(i+1)+'. '+esc(x.c.name)+'</span><span class="v3">'+(x.net>=0?'':'-')+esc(fmt2(Math.abs(x.net)))+'<small>'+(x.c.pts?'點':'元')+'</small></span></div>'
+ +(ready?'':'<p class="msg">還在載入這期的紀錄，額度先用上次打開時的數字。</p>')
+ +res.slice(0,9).map((x,i)=>{const why=[];const unv=[];
+  for(const p of (x.r.info||[])){if(p.cap!=null){why.push(p.n+' 這期還剩 '+fmt2(Math.max(0,p.left??p.cap))+' '+(x.c.pts?'點':'元')+'額度'+(p.left!=null&&p.left<(q.amt*p.rate/100)-0.01?'，這筆只算得到 '+fmt2(p.v):''))}
+   const rn=(p.rule&&p.rule.n)||'';if(/參考|舊工具|未確認/.test(rn))unv.push('「'+rn+'」的名單是參考用');if(p.rule&&p.rule.from>='2027-01-01')unv.push('2027 年起的新權益，還沒跟官網確認')}
+  if(x.r.excl)why.push('這個商家在這張卡的不回饋名單');
+  else if(x.r.matched)why.push('對到「'+((x.r.info||[]).find(p=>p.rule&&!p.rule.add)||{}).n+'」');else why.push(q.merchant?'沒對到這張卡的指定通路，按一般回饋':'沒填商家，按一般回饋');
+  if(q.merchant&&!x.r.matched&&!x.r.excl&&!anyMatch)unv.push('商家沒對到任何名單');
+  if(x.c.unverified)unv.push('這張卡有規則還沒確認');
+  return '<section class="tile best'+(i===0?' top':'')+'"><div class="kv"><span class="cn">'+(i+1)+'. '+esc(x.c.name)+'</span><span class="v3">'+(x.net>=0?'':'-')+esc(fmt2(Math.abs(x.net)))+'<small>'+(x.c.pts?'點':'元')+'</small></span></div>'
   +'<p class="meta">'+esc(x.r.label)+' · 回饋率 '+esc(fmt2(x.r.rate))+'%'+(x.f?' · 手續費 '+esc(fmt(x.f))+' 元（毛回饋 '+esc(fmt2(x.r.r))+'）':'')+'</p>'
-  +((x.plan||x.pay!==(q.pay||'實體卡'))?'<p class="tip">'+(x.plan?'先切到「'+esc(x.plan)+'」':'')+(x.plan&&x.pay!==(q.pay||'實體卡')?'，':'')+(x.pay!==(q.pay||'實體卡')?'改用 '+esc(x.pay)+(['實體卡','Apple Pay'].includes(x.pay)?'':'，店家要收才行')+'（原本 '+esc(fmt2(x.mine))+'）':'')+'</p>':'')
-  +'</section>').join('');
+  +'<p class="meta why">'+esc(why.join('。'))+'。</p>'
+  +((x.plan||x.pay!==(q.pay||'實體卡'))?'<p class="tip">'+(x.plan?'刷之前在 App 切到「'+esc(x.plan)+'」方案':'')+(x.plan&&x.pay!==(q.pay||'實體卡')?'，':'')+(x.pay!==(q.pay||'實體卡')?'改用 '+esc(x.pay)+(['實體卡','Apple Pay'].includes(x.pay)?'':'，店家要收才行')+'（原本 '+esc(fmt2(x.mine))+'）':'')+'</p>':'')
+  +(unv.length?'<p class="unv">未確認：'+esc([...new Set(unv)].join('；'))+'</p>':'')
+  +'</section>'}).join('');
 }
 
 /* ---------- check official pages (on demand) ---------- */
@@ -1178,7 +1222,8 @@ function setView(v){
  const h=v==='home'?'':'#'+v;if(location.hash!==h)history.replaceState(null,'',h||location.pathname+location.search);
 }
 document.querySelectorAll('.tabbar [data-v],.cseg [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);setView(['cards','best','acct','more'].includes(v)?v:'home')});
+const hashView=()=>{const v=location.hash.slice(1);return v==='pick'?'best':['cards','best','acct','more'].includes(v)?v:'home'};
+addEventListener('hashchange',()=>{const pk=location.hash==='#pick';setView(hashView());if(pk)focusPick()});
 $('qBtn').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('qBtn').setAttribute('aria-expanded',!q.hidden);if(!q.hidden)q.focus();else if(q.value){q.value='';renderList(monthList())}};
 let addMode='out';
 function openAdd(m){
@@ -1263,6 +1308,7 @@ $('allJson').onclick=()=>{const el=$('allJsonBox');el.hidden=!el.hidden;if(!el.h
 $('allJsonSave').onclick=async()=>{try{const v=JSON.parse($('allJsonT').value);const list=Array.isArray(v)?v:v.cards;if(!Array.isArray(list)||!list.every(c=>c.id&&c.name&&c.base))throw new Error('每張卡需要 id、name、base');if(v.rates)rates={...DEF_RATES,...v.rates};await saveCards(list);if(v.rates)await db.doc('meta/settings').set({rates});$('allJsonM').textContent='已儲存 '+list.length+' 張卡。'}catch(err){$('allJsonM').textContent='JSON 有問題：'+err.message}};
 $('chkAll').onclick=async()=>{for(const c of cards){openCard=c.id;renderCards();await checkCard(c);if(chkAbort&&chkAbort.signal.aborted)break}};
 ['bAmt','bMer','bPay','bCty','bOn','bDate'].forEach(i=>{$(i).addEventListener('input',renderBest);$(i).addEventListener('change',renderBest)});
+$('bFav').addEventListener('click',ev=>{const b=ev.target.closest('[data-fav]');if(!b)return;const f=favList()[+b.dataset.fav];if(!f)return;$('bMer').value=f.mer;$('bAmt').value=f.amt;$('bPay').value=f.pay;if(![...$('bPay').options].some(o=>o.value===f.pay))$('bPay').value='實體卡';$('bCty').value=f.cty;$('bOn').value=f.online?'1':'0';renderBest();$('bOut').scrollIntoView&&$('bOut').scrollIntoView({block:'start',behavior:'smooth'})});
 try{const sc=localStorage.getItem('ledgerBestCty');if(sc&&[...$('bCty').options].some(o=>o.value===sc))$('bCty').value=sc}catch(_){}
 $('bCty').addEventListener('change',()=>{try{localStorage.setItem('ledgerBestCty',$('bCty').value)}catch(_){}});
 $('bDate').value=dstr(Date.now());
@@ -1413,7 +1459,7 @@ function feeParent(id,f){
  let best=null,bd=Infinity;
  for(const[k,x]of entries){if(k===id||x.del||x.isFee||x.kind||FEE_RE.test(x.merchant||''))continue;if(f.cid&&x.cid!==f.cid)continue;const dt=f.t-x.t;if(dt<-864e5||dt>5*864e5)continue;
   const m=(x.merchant||'').toLowerCase();const nameOk=!!(base&&m&&(m.includes(base)||base.includes(m)));const est=twd(x)*0.015;const amtOk=Math.abs(est-twd(f))<=Math.max(2,est*0.2);
-  if(!nameOk&&!amtOk)continue;const d=Math.abs(dt)-(nameOk?1e13:0);if(d<bd){bd=d;best=k}}
+  if(!nameOk&&!(amtOk&&!base))continue;const d=Math.abs(dt)-(nameOk?1e13:0);if(d<bd){bd=d;best=k}}
  return best;
 }
 const fixing=new Set();let acctsReady=false;
@@ -1440,6 +1486,7 @@ async function saveCobrand(cid,fam,auto){
 function topTarget(m,cid){const f=topFam(m);if(!f)return '';const own=cid&&accts.find(a=>a.cardOf===cid&&f[0].test(a.fam||a.name));if(own)return own.id;const c=accts.filter(a=>(a.type==='wallet'||a.type==='stored')&&!a.cardOf&&f[0].test(a.name+' '+(a.alias||'')));return c.length===1?c[0].id:''}
 async function untop(id){const e=entries.get(id);if(!e||!e.topup)return;const w=e.was||{};const ne={amt:e.amt,cur:e.cur,twd:e.twd??null,t:e.t,shift:e.shift||0,merchant:e.merchant,cid:w.cid||(e.from||'').replace(/^c:/,''),cat:w.cat||'其他',pay:e.pay||'',cty:e.cty||'台灣',online:!!e.online,plan:e.plan||'',card:w.card||'',src:e.src||'',note:'',noTopup:true,del:false};if(e.rwFix!=null)ne.rwFix=e.rwFix;if(e.void)ne.void=true;entries.set(id,ne);render();try{await db.doc('entries/'+id).set(ne);say('改回消費了，之後不會再自動改成轉帳。')}catch(err){say('存檔失敗：'+(err&&err.message||err))}}
 async function fixFees(){
+ feeKids=new Set([...entries.values()].filter(x=>x.isFee&&x.feeFor&&!x.del).map(x=>x.feeFor));statCache.clear();
  if(!db||!ready)return;const ch=[];
  if(acctsReady)for(const[id,e]of entries){if(e.del||fixing.has(id)||e.kind!=='xfer'||!e.topup||e.to)continue;const tg=topTarget(e.merchant,(e.from||'').replace(/^c:/,''));if(tg)ch.push([id,{...e,to:tg,toAuto:true}])}
  if(acctsReady)for(const[id,e]of entries){if(e.del||e.kind||fixing.has(id)||e.noTopup||!e.cid||e.isFee||e.opening)continue;if(!isTopup(e.merchant))continue;
@@ -1630,7 +1677,7 @@ async function restoreBackup(obj){
 }
 window.ledgerApi={importText:t=>importText(t),restore:restoreBackup,check:ledgerCheck,isReady:()=>ready,say:t=>say(t)};
 /* ---------- boot ---------- */
-setView(['cards','best','acct','more'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
+loadFast();{const pk=location.hash==='#pick';setView(hashView());if(pk)focusPick()}
 render();
 (async()=>{
  const timer=setTimeout(()=>{if(!ready)$('status').textContent='紀錄還沒載入。請確認已登入 claude.ai，再重新打開這頁。'},10000);
@@ -1655,5 +1702,6 @@ render();
 }
 </script>
 <script type="module" src="fb.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

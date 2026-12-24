@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,collection,onSnapshot,setDoc,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,setDoc,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {getDatabase,ref,onValue,remove} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import {firebaseConfig} from './config.js';
 
@@ -9,7 +9,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const gate=$('fbGate'),gateBody=$('fbGateBody');
 const show=html=>{gateBody.innerHTML=html;gate.hidden=false};
 if(!firebaseConfig||!firebaseConfig.apiKey){show('<h2>還沒設定 Firebase</h2><p>這個網站還沒填 Firebase 設定。</p>');throw new Error('no config')}
-const app=initializeApp(firebaseConfig);const auth=getAuth(app);const fs=getFirestore(app);const rdb=firebaseConfig.databaseURL?getDatabase(app):null;
+const app=initializeApp(firebaseConfig);const auth=getAuth(app);let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(_){fs=getFirestore(app)}const rdb=firebaseConfig.databaseURL?getDatabase(app):null;
 const clean=v=>JSON.parse(JSON.stringify(v));
 const snapC=s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache}});
 const snapD=s=>({exists:s.exists(),data:()=>s.data(),metadata:{fromCache:s.metadata.fromCache}});
