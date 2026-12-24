@@ -1,0 +1,83 @@
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,collection,onSnapshot,setDoc,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getDatabase,ref,onValue,remove} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import {firebaseConfig} from './config.js';
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gate=$('fbGate'),gateBody=$('fbGateBody');
+const show=html=>{gateBody.innerHTML=html;gate.hidden=false};
+if(!firebaseConfig||!firebaseConfig.apiKey){show('<h2>還沒設定 Firebase</h2><p>這個網站還沒填 Firebase 設定。</p>');throw new Error('no config')}
+const app=initializeApp(firebaseConfig);const auth=getAuth(app);const fs=getFirestore(app);const rdb=firebaseConfig.databaseURL?getDatabase(app):null;
+const clean=v=>JSON.parse(JSON.stringify(v));
+const snapC=s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache}});
+const snapD=s=>({exists:s.exists(),data:()=>s.data(),metadata:{fromCache:s.metadata.fromCache}});
+const adapter={
+ collection:name=>({onSnapshot:(cb,err)=>onSnapshot(collection(fs,name),s=>cb(snapC(s)),err)}),
+ doc:path=>({set:v=>setDoc(doc(fs,path),clean(v)),onSnapshot:(cb,err)=>onSnapshot(doc(fs,path),s=>cb(snapD(s)),err)})
+};
+function token(){let t=null;try{t=localStorage.getItem('ledgerToken')}catch(_){}if(!t){const a=new Uint8Array(24);crypto.getRandomValues(a);t=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('ledgerToken',t)}catch(_){}}return t}
+function rulesFor(uid,tok){
+ const f=`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == '${uid}';
+    }
+  }
+}`;
+ const r=JSON.stringify({rules:{'.read':false,'.write':false,inbox:{'.read':`auth != null && auth.uid === '${uid}'`,'$id':{'.write':`(auth != null && auth.uid === '${uid}') || (!data.exists() && newData.child('k').val() === '${tok}')`,'.validate':"!newData.exists() || (newData.hasChildren(['line','k']) && newData.child('line').isString() && newData.child('line').val().length < 4000)",line:{'.validate':true},k:{'.validate':true},'$other':{'.validate':false}}}}},null,2);
+ return {f,r};
+}
+const copyBtn=(id,label)=>'<button class="btn gh sm" type="button" data-copy="'+id+'" style="background:var(--bg)">'+label+'</button>';
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-copy]');if(!b)return;const el=$(b.dataset.copy);try{await navigator.clipboard.writeText(el.value||el.textContent);b.textContent='已複製'}catch(_){el.select&&el.select()}});
+let started=false;
+async function login(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(/popup/i.test(e.code||'')){await signInWithRedirect(auth,new GoogleAuthProvider())}else show('<h2>登入失敗</h2><p>'+esc(e.message||e)+'</p><button class="btn inv" id="fbLogin">再試一次</button>')}}
+getRedirectResult(auth).catch(()=>{});
+onAuthStateChanged(auth,async user=>{
+ if(!user){window.ledgerWait=true;show('<h2>記帳</h2><p>用你的 Google 帳號登入。資料只存在你自己的 Firebase，只有這個帳號讀得到。</p><button class="btn sig" id="fbLogin">用 Google 登入</button>');return}
+ let ok=true;try{await getDoc(doc(fs,'meta/cards'))}catch(e){ok=!/permission/i.test(e.code||e.message||'')}
+ if(!ok){
+  const tok=token();const {f,r}=rulesFor(user.uid,tok);
+  show('<h2>最後一步：鎖上資料庫</h2><p>把下面兩段規則貼進 Firebase，資料就只有你這個帳號能讀寫，捷徑只能新增、不能讀。</p>'
+   +'<ol><li>Firebase 主控台 → Firestore Database → 規則，全部換成第一段，按「發布」。</li><li>Realtime Database → 規則，全部換成第二段，按「發布」。</li><li>回來按「我貼好了」。</li></ol>'
+   +'<p class="lab">Firestore 規則</p><textarea id="fbRF" class="json" readonly>'+esc(f)+'</textarea>'+copyBtn('fbRF','複製第一段')
+   +'<p class="lab">Realtime Database 規則</p><textarea id="fbRR" class="json" readonly>'+esc(r)+'</textarea>'+copyBtn('fbRR','複製第二段')
+   +'<p class="meta">規則裡的金鑰只存在這支手機和你的 Firebase，不要傳給別人。</p><div class="row"><button class="btn inv" id="fbRecheck">我貼好了</button><button class="btn gh sm" id="fbOut" style="background:var(--bg)">登出</button></div>');
+  return;
+ }
+ gate.hidden=true;
+ if(started)return;started=true;
+ window.claude={use:async n=>n==='db'?adapter:null};window.ledgerWait=false;
+ // keep the shortcut key in Firestore so other devices can show it
+ let tok=null;try{const s=await getDoc(doc(fs,'meta/shortcut'));tok=s.exists()?s.data().token:null}catch(_){}
+ if(!tok){try{tok=localStorage.getItem('ledgerToken')}catch(_){}if(tok)await setDoc(doc(fs,'meta/shortcut'),{token:tok,at:new Date().toISOString()})}
+ renderCloud(user,tok);
+ if(rdb)startInbox();
+});
+function renderCloud(user,tok){
+ const box=$('cloudBox');if(!box)return;const url=(firebaseConfig.databaseURL||'').replace(/\/$/,'')+'/inbox.json';
+ box.innerHTML='<p>登入中：'+esc(user.displayName||'你的 Google 帳號')+'</p>'
+  +'<p class="lab">捷徑用的網址</p><textarea id="cbUrl" class="json" readonly>'+esc(url)+'</textarea>'+copyBtn('cbUrl','複製網址')
+  +(tok?'<p class="lab">捷徑用的金鑰（k）</p><textarea id="cbTok" class="json" readonly>'+esc(tok)+'</textarea>'+copyBtn('cbTok','複製金鑰')+'<p class="meta">金鑰只能新增紀錄，不能讀也不能刪。還是不要把捷徑分享給別人。</p>':'<p class="meta">這台裝置沒有金鑰，請在當初設定規則的那支手機打開這頁。</p>')
+  +'<p class="lab">從 claude.ai 搬資料</p><label class="btn inv sm" for="cbFile">選備份檔</label><input type="file" id="cbFile" accept=".json,application/json" hidden><div id="cbOut" class="msg"></div>'
+  +'<div class="row"><button class="btn gh sm" id="fbOut" style="background:var(--bg)">登出</button></div>';
+ $('cbFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const out=$('cbOut');
+  try{const obj=JSON.parse(await f.text());if(!confirm('要把備份裡的 '+Object.keys(obj.docs||{}).length+' 份資料寫進來嗎？同名的會被蓋過。'))return;
+   out.textContent='搬資料中…';const r=await window.ledgerApi.restore(obj);const c=r.check;
+   out.textContent='寫入 '+r.n+' 份。'+(c.bad?(c.bad.length?'有數字對不上：'+c.bad.join('、'):'核對過了：筆數、總金額和各卡本期應繳都和備份一樣。'):'');
+  }catch(e){out.textContent='搬資料失敗：'+(e.message||e)}finally{ev.target.value=''}};
+}
+document.addEventListener('click',ev=>{const t=ev.target;if(t.id==='fbLogin')login();if(t.id==='fbRecheck')location.reload();if(t.id==='fbOut')signOut(auth).then(()=>location.reload())});
+let busy=false,pending=null;
+function startInbox(){
+ onValue(ref(rdb,'inbox'),async snap=>{pending=snap.val()||{};if(busy)return;busy=true;
+  try{while(pending){const items=pending;pending=null;
+   for(let i=0;i<300&&!window.ledgerApi?.isReady();i++)await new Promise(r=>setTimeout(r,100));
+   const ids=Object.keys(items).filter(id=>items[id]&&typeof items[id].line==='string');if(!ids.length)continue;
+   const okk=await window.ledgerApi.importText(ids.map(id=>items[id].line.replace(/\r?\n/g,' ')).join('\n'));
+   if(okk)for(const id of ids)await remove(ref(rdb,'inbox/'+id));
+  }}catch(e){window.ledgerApi?.say('捷徑紀錄讀取失敗：'+(e.message||e))}finally{busy=false}
+ },()=>{});
+}
