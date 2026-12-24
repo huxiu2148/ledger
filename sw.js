@@ -8,7 +8,9 @@ self.addEventListener('fetch',e=>{
  const same=u.origin===self.location.origin;const sdk=u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/');
  if(!same&&!sdk)return;
  if(sdk){e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));return res})));return}
- const key=r.mode==='navigate'?'index.html':r;
+ const base=new URL('./',self.registration.scope).pathname;const app=u.pathname===base||u.pathname===base+'index.html';
+ if(r.mode==='navigate'&&!app)return;
+ const key=app?'index.html':r;
  e.respondWith(caches.open(V).then(async c=>{const m=await c.match(key,{ignoreSearch:true});
   const net=fetch(r).then(res=>{if(res&&res.ok)c.put(key,res.clone());return res}).catch(()=>m);
   return m||net}));
