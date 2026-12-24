@@ -467,10 +467,12 @@ function payOf(s,app){
  if(/Apple ?Pay|錢包|Wallet|^A-/i.test(s))return 'Apple Pay';
  return '';
 }
+function l4Of(s){const m=String(s||'').match(/(?:末四碼|末4碼|後四碼|後4碼|尾號|尾碼|卡號末|卡末|\*{2,}|[xX]{2,}|‧{2,}|•{2,}|＊{2,})\s*(?:為|是)?\s*[:：]?\s*(\d{4})(?!\d)/);return m?m[1]:''}
+const l4Miss=s=>{const l=l4Of(s);return l&&!cards.some(c=>[...(c.last4||[]),...(c.dpan||[])].includes(l))?l:''};
 function mapCard(s,cur){
  s=s||'';const low=s.toLowerCase();
- const l4=s.match(/(?:末四碼|末4碼|後四碼|尾號|卡號末|卡末|\*{2,}|[xX]{2,}|‧{2,}|•{2,})\s*[:：]?\s*(\d{4})/);
- if(l4){const c=cards.find(c=>(c.last4||[]).includes(l4[1]));if(c)return c.id}
+ const l4=l4Of(s);
+ if(l4){const c=cards.find(c=>[...(c.last4||[]),...(c.dpan||[])].includes(l4));return c?c.id:''}
  let best=null,bl=0;
  for(const c of cards){for(const a of (c.aliases||[])){if(a&&low.includes(a.toLowerCase())){let sc=a.length+(c.cur&&c.cur===cur?5:0);if(sc>bl){bl=sc;best=c}}}}
  return best?best.id:'';
@@ -491,11 +493,11 @@ function recToEntry(r){
   if(NTF_SKIP.test(text))return {skip:'不是消費通知'};
   if(!NTF_NEED.test(text))return {skip:'不是消費通知'};
   const s=parseSms(text);if(s.skip)return s;
-  return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card||app,app,cid:mapCard(app+' '+text,s.cur),pay:payOf(text,app),cty:CTY_OF[s.cur]||'台灣',online:/網購|線上|網路/.test(text),cat:guessCat(s.merchant),src:'ntf',note,del:false};
+  return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card||app,app,cid:mapCard(app+' '+text,s.cur),pay:payOf(text,app),cty:CTY_OF[s.cur]||'台灣',online:/網購|線上|網路/.test(text),cat:guessCat(s.merchant),src:'ntf',note,del:false,...(l4Miss(text)?{l4miss:l4Miss(text)}:{})};
  }
  const s=parseSms(p.slice(2).join('|'));if(s.skip)return s;
  const text=p.slice(2).join('|');
- return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card,cid:mapCard(text,s.cur),pay:payOf(text),cty:CTY_OF[s.cur]||'台灣',online:false,cat:guessCat(s.merchant),src:'sms',note,del:false};
+ return {t,amt:s.amt,cur:s.cur,merchant:s.merchant,card:s.card,cid:mapCard(text,s.cur),pay:payOf(text),cty:CTY_OF[s.cur]||'台灣',online:false,cat:guessCat(s.merchant),src:'sms',note,del:false,...(l4Miss(text)?{l4miss:l4Miss(text)}:{})};
 }
 
 /* ---------- money helpers ---------- */
@@ -638,7 +640,7 @@ function amtText(e){return e.cur==='TWD'?fmt2(e.amt):(fmtA(e.amt,e.cur))}
 function rowHTML(e,extra){
  const d=new Date(e.t);const c=cardById(e.cid);
  const ac=!c&&e.acct?accts.find(a=>a.id===e.acct):null;
- const meta=[c?esc(c.short||c.name):(ac?esc(ac.name):''),esc(e.pay||SRC[e.src]||''),e.plan?esc(e.plan):'',e.shift?'移到下期':'',e.noCount?'不計入花費':'',e.note?esc(e.note):''].filter(Boolean).join(' · ');
+ const meta=[c?esc(c.short||c.name):(ac?esc(ac.name):''),esc(e.pay||SRC[e.src]||''),e.plan?esc(e.plan):'',e.shift?'移到下期':'',e.noCount?'不計入花費':'',e.l4miss&&!e.cid?'末四碼 '+esc(e.l4miss)+' 待確認是哪張卡':'',e.note?esc(e.note):''].filter(Boolean).join(' · ');
  const f=feeOf(e);
  return '<div data-wrap="'+esc(e.id)+'"><button class="it'+(e.void?' void':'')+(pick&&pick.has(e.id)?' picked':'')+'" data-id="'+esc(e.id)+'"'+(pick?' aria-pressed="'+pick.has(e.id)+'"':'')+'><span class="tm">'+pad(d.getHours())+':'+pad(d.getMinutes())+'</span><span><span class="mc" style="display:block">'+esc(e.merchant||'（沒有商家名稱）')+'</span><span class="mt" style="display:block"><b>'+esc(e.void?'已作廢':e.cat)+'</b>'+(meta?' · '+meta:'')+'</span>'+(extra||'')+'</span><span class="am'+(e.amt<0||e.void?' neg':'')+'">'+esc(amtText(e))+(e.cur!=='TWD'?'<small>≈ '+esc(fmt(twd(e)))+'</small>':'')+'</span></button>'+(f?'<div class="fee"><span>海外手續費 1.5%</span><span>'+esc(fmt(f))+'</span></div>':'')+'</div>';
 }
@@ -821,7 +823,7 @@ async function importText(txt){
   if(r.kind!=='pay'){const p=r.raw.split('|').map(x=>x.trim());let t=parseDate(p[1]);if(isNaN(t))t=Date.now();const app=r.kind==='ntf'?(p[2]||''):'';const text=r.kind==='ntf'?((p[3]||'')+' '+p.slice(4).join('|')).trim():p.slice(2).join('|');
    try{const k=await importMove(r,t,app,text,r.kind);if(k){if(k==='dup')dup++;else if(k==='pair')mvP++;else if(k==='pend')mvQ++;else mvA++;continue}}catch(err){say('匯入到一半出錯：'+(err&&err.message||err));render();return false}}
   const e=recToEntry(r);if(e.skip){skip++;continue}
-  if(!e.cid&&accts.length){const a=acctFor(r.raw);if(a)e.acct=a}
+  if(!e.cid&&!e.l4miss&&accts.length){const a=acctFor(r.raw);if(a)e.acct=a}
   let id='i'+hash(r.raw);
   if(e.src!=='pay'){const body=r.raw.split('|').slice(2).join('|').replace(/\s+/g,'');id=e.src[0]+hash(body)+Math.floor(e.t/6e5).toString(36);e.th=hash(body);
    if([...entries.values()].some(x=>x.th===e.th&&Math.abs(x.t-e.t)<10*60e3)){dup++;continue}}
@@ -840,6 +842,13 @@ async function importText(txt){
 }
 
 /* ---------- 信用卡 view ---------- */
+async function fixL4(){for(const [id,e] of [...entries]){if(e.del||!e.l4miss||e.cid)continue;const c=cards.find(c=>[...(c.last4||[]),...(c.dpan||[])].includes(e.l4miss));if(c){const ne={...e,cid:c.id};delete ne.l4miss;delete ne.acct;entries.set(id,ne);try{await db.doc('entries/'+id).set(ne)}catch(_){}}}render()}
+function cardPickHTML(){
+ const l=[...entries].filter(([,e])=>!e.del&&e.l4miss&&!e.cid).sort((a,b)=>b[1].t-a[1].t);if(!l.length)return '';
+ return '<section class="tile pendT"><h2 class="h2">哪張卡刷的？'+l.length+' 筆</h2><p class="meta">通知裡的末四碼還沒對到卡片，選一下就好，勾「記住」以後同一組號碼會自動對。</p>'+l.map(([id,e])=>{const d=new Date(e.t);
+  return '<form class="ed pend cpick" data-cpick="'+esc(id)+'"><p class="pt"><b>'+(d.getMonth()+1)+'/'+d.getDate()+'</b> '+esc(e.merchant||'（沒有商家名稱）')+' '+esc(amtText(e))+' · 末四碼 '+esc(e.l4miss)+(e.pay==='Apple Pay'?' · Apple Pay':'')+'</p>'
+  +'<label>哪張卡<select name="c"><option value="">選一張</option>'+cards.map(c=>opt(c.id,'',c.name)).join('')+'</select></label><label class="chk"><input type="checkbox" name="keep" checked> 記住 '+esc(e.l4miss)+' 是這張卡'+(e.pay==='Apple Pay'?'的 Apple Pay 號碼':'')+'</label><div class="row"><button class="btn inv sm">確定</button></div></form>'}).join('')+'</section>';
+}
 function daysTo(c){const [,end]=cycleRange(c,curKey(c));return Math.max(0,Math.ceil((end-now)/864e5))}
 function renderCards(){
  if(!cardsReady){$('cardsBody').innerHTML='<p class="empty">正在載入卡片…</p>';return}
@@ -856,7 +865,7 @@ function renderCards(){
   +(h.limit&&(!c.group||h===c)?'<div class="lim"><span class="t"><i style="width:'+usedPct+'%"></i></span><span>剩餘額度約 '+esc(fmt(rem))+(c.group?'，三張永豐卡共用':'')+'</span></div>':(c.group?'<p class="meta">和 '+esc(h.short||h.name)+' 共用額度</p>':''))
   +(openCard===c.id?cardDetail(c,k):'')+'</section>'}).join('');
  const exp=expiring();
- $('cardsBody').innerHTML='<section class="tile"><p class="lab">本期合計應繳</p><p class="num">'+'<small>NT$</small>'+esc(fmt(tD))+'</p><p class="meta">消費 '+esc(fmt(tS))+' · 預估回饋 '+esc(fmt2(tR))+'</p>'+(tP?'<p class="meta">另有上期帳單 '+esc(fmt(tP))+' 還沒勾已繳</p>':'')+'</section>'
+ $('cardsBody').innerHTML=cardPickHTML()+'<section class="tile"><p class="lab">本期合計應繳</p><p class="num">'+'<small>NT$</small>'+esc(fmt(tD))+'</p><p class="meta">消費 '+esc(fmt(tS))+' · 預估回饋 '+esc(fmt2(tR))+'</p>'+(tP?'<p class="meta">另有上期帳單 '+esc(fmt(tP))+' 還沒勾已繳</p>':'')+'</section>'
  +(exp.length?'<section class="tile"><h2 class="h2">90 天內到期的回饋</h2>'+exp.map(x=>'<div class="kv"><span>'+esc(x.c.short||x.c.name)+' '+esc(String(x.k).slice(0,4)+'/'+String(x.k).slice(4))+' 期</span><span class="mono">'+esc(fmt2(x.amt))+' · '+(x.ex.getMonth()+1)+'/'+x.ex.getDate()+' 到期</span></div>').join('')+'</section>':'')
  +tiles;
 }
@@ -879,6 +888,11 @@ function cardDetail(c,k){
    +'<p class="meta">'+esc(c.ptsNote||'')+'</p>'
    +'<form class="pf" data-pts="'+esc(c.id)+'"><div class="g2"><select name="kind" aria-label="種類"><option value="redeem">折抵</option><option value="bonus">贈點</option><option value="open">改期初</option></select><input name="pts" inputmode="decimal" placeholder="點數" aria-label="點數"></div><input name="d" type="date" value="'+dstr(Date.now())+'" aria-label="日期"><button class="btn inv sm">記下</button></form>'
    +((p.ev||[]).length?'<div class="evl">'+(p.ev||[]).map((x,i)=>'<div class="kv"><span>'+esc(x.d)+' '+(x.kind==='redeem'?'折抵':'贈點')+(x.note?' · '+esc(x.note):'')+'</span><span class="mono">'+(x.kind==='redeem'?'-':'+')+esc(fmt2(x.pts))+' <button class="x" data-evdel="'+esc(c.id)+'|'+i+'" aria-label="刪除這筆">×</button></span></div>').join('')+'</div>':'')+'</div>':'')
+ +'<details class="dd" data-sec="'+esc(c.id)+':l4"'+(secOpen.has(c.id+':l4')?' open':'')+'><summary>卡號末四碼'+((c.last4||[]).length?' · '+esc((c.last4||[]).join('、')):'')+'</summary><div class="sub"><form class="l4f" data-l4f="'+esc(c.id)+'">'
+ +'<label class="lab2">實體卡末四碼<input name="last4" inputmode="numeric" autocomplete="off" value="'+esc((c.last4||[]).join(', '))+'" placeholder="例：1234"></label>'
+ +'<label class="lab2">Apple Pay 末四碼（選填，可以填好幾個）<input name="dpan" inputmode="numeric" autocomplete="off" value="'+esc((c.dpan||[]).join(', '))+'" placeholder="例：5678, 9012"></label>'
+ +'<p class="meta">Apple Pay 用的號碼和實體卡不一樣：打開「錢包」點這張卡，點右上角「…」再點「卡片資訊」，「裝置帳號號碼」的末四碼就是。每支 iPhone、Apple Watch 各有一組。</p>'
+ +'<div class="row"><button class="btn inv sm">儲存</button></div></form></div></details>'
  +'<div class="sub"><h3>帳單對帳</h3><p class="meta">上傳這期帳單截圖（一次最多 10 張，可以分批），Claude 會讀出明細，逐筆跟這張卡的紀錄比對。</p><label class="btn gh sm" style="background:var(--bg)" for="rf_'+esc(c.id)+'">選帳單截圖</label><input type="file" id="rf_'+esc(c.id)+'" class="rfile" data-rc="'+esc(c.id)+'" accept="image/*" multiple hidden>'+reconHTML(c,k)+'</div></details>'
  +'<details class="dd" data-sec="'+esc(c.id)+':rl"'+(secOpen.has(c.id+':rl')?' open':'')+'><summary>回饋規則</summary><div class="sub">'+rulesHTML(c)+'<div class="row"><button class="btn gh sm" style="background:var(--bg)" data-chk="'+esc(c.id)+'">查官網有沒有更新</button><button class="btn gh sm" style="background:var(--bg)" data-rj="'+esc(c.id)+'">編輯規則 JSON</button></div><div id="upd_'+esc(c.id)+'"></div></div></details>'
  +'</div>';
@@ -1045,6 +1059,14 @@ $('cardsBody').addEventListener('change',async ev=>{
  if(t.matches('.rfile')){const c=cardById(t.dataset.rc);if(t.files.length)await readStatement(c,t.files);t.value='';return}
 });
 $('cardsBody').addEventListener('submit',async ev=>{
+ const lf=ev.target.closest('form.l4f');
+ if(lf){ev.preventDefault();const cid=lf.dataset.l4f;const sp=v=>[...new Set(String(v||'').split(/[^0-9]+/).filter(x=>/^\d{4}$/.test(x)))];const a=sp(lf.elements.last4.value),b=sp(lf.elements.dpan.value);
+  const clash=[...a,...b].find(x=>cards.some(c=>c.id!==cid&&[...(c.last4||[]),...(c.dpan||[])].includes(x)));if(clash){say(clash+' 已經是別張卡的末四碼。');return}
+  await saveCards(cards.map(c=>c.id===cid?{...c,last4:a,dpan:b}:c));await fixL4();say('末四碼存好了。');return}
+ const pf=ev.target.closest('form.cpick');
+ if(pf){ev.preventDefault();const id=pf.dataset.cpick;const e=entries.get(id);const cid=pf.elements.c.value;if(!e||!cid){say('先選一張卡。');return}
+  if(pf.elements.keep&&pf.elements.keep.checked&&e.l4miss){const fld=e.pay==='Apple Pay'?'dpan':'last4';await saveCards(cards.map(c=>c.id===cid?{...c,[fld]:[...new Set([...(c[fld]||[]),e.l4miss])]}:c));}
+  const ne={...e,cid};delete ne.l4miss;delete ne.acct;entries.set(id,ne);await db.doc('entries/'+id).set(ne);await fixL4();say('記到 '+(cardById(cid)?.name||'這張卡')+' 了。');return}
  const of=ev.target.closest('form.of');
  if(of){ev.preventDefault();const [cid,kk]=of.dataset.of.split('|');const k=+kk;const c=cardById(cid);const el=of.elements;const amt=num(el.amt.value);if(isNaN(amt))return;
   const st=cycleRange(c,k)[0];const id='open_'+cid+'_'+k;const ne={t:st.getTime()+12*36e5,amt,cur:'TWD',merchant:'期初金額',cat:'其他',src:'opening',opening:true,cid,rw:isNaN(num(el.rw.value))?0:num(el.rw.value),note:el.note.value.trim(),del:false,pay:'',cty:'台灣',online:false};
