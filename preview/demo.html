@@ -330,6 +330,19 @@ body.sheeted #msg{z-index:70}
 /* cards view */
 .v-cards .tile,.v-acct .tile,.v-best .tile{border-radius:24px}
 @media(min-width:880px){.side{position:static}}
+/* round 2 */
+[hidden]{display:none!important}
+:root{--mono:var(--num)}
+body{font-variant-numeric:tabular-nums}
+.meta,.cd,.axis,.kv,.ccrow .cd,.lim{font-family:var(--sans);letter-spacing:0}
+.num small{font:600 17px var(--num);letter-spacing:0}
+.v2,.v3,.bar b,.kv .mono,.it .am,.day h3 span:last-child{font-family:var(--num);font-variant-numeric:tabular-nums}
+.v2{font-weight:600;letter-spacing:-.01em}
+.days i,.bar .t i,.lim .t i{background:color-mix(in srgb,var(--ink) 78%,transparent)}
+.days i.z{background:var(--line)}
+body[data-ready] .status{display:none}
+body[data-ready][data-view=more] .status{display:block}
+:focus:not(:focus-visible){outline:none}
 
 #fbGate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px 16px 48px}#fbGate .tile{max-width:560px;margin:0 auto;display:grid;gap:14px}#fbGate .json{min-height:140px}#fbGate ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}#cloudBox{display:grid;gap:10px}#cloudBox .json{min-height:64px}
 .app{padding-top:calc(4px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(120px + env(safe-area-inset-bottom))}#fbGate{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(48px + env(safe-area-inset-bottom))}
@@ -1153,7 +1166,7 @@ function openAdd(m){
  s.innerHTML='<div class="shd"><div class="seg aseg" role="radiogroup" aria-label="記哪一種">'+[['out','支出'],['in','收入'],['xfer','轉帳']].map(([k,v])=>'<button type="button" role="radio" aria-checked="'+(addMode===k)+'" data-amode="'+k+'">'+v+'</button>').join('')+'</div><button type="button" class="circ" id="shClose" aria-label="關閉"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="shBody"></div>';
  document.body.classList.add('sheeted');
  if(addMode==='out')openEditor(null,$('shBody'));else{editing='new';rmode=addMode;renderRec()}
- const b=s.querySelector('[data-amode="'+addMode+'"]');if(b)b.focus({preventScroll:true});
+ const fa=$(addMode==='out'?'fAmt':'rAmt');if(fa)fa.focus({preventScroll:true});
 }
 $('addSlot').addEventListener('click',ev=>{const t=ev.target;const am=t.closest('[data-amode]');if(am){openAdd(am.dataset.amode);return}if(t.closest('#shClose'))closeEditor()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&editing==='new'){closeEditor();$('addBtn').focus()}});
@@ -1513,7 +1526,7 @@ async function restoreBackup(obj){
 }
 window.ledgerApi={importText:t=>importText(t),restore:restoreBackup,check:ledgerCheck,isReady:()=>ready,say:t=>say(t)};
 /* ---------- boot ---------- */
-setView(['cards','best','acct'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
+setView(['cards','best','acct','more'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
 render();
 (async()=>{
  const timer=setTimeout(()=>{if(!ready)$('status').textContent='紀錄還沒載入。請確認已登入 claude.ai，再重新打開這頁。'},10000);
@@ -1524,7 +1537,7 @@ render();
  db.collection('entries').onSnapshot(snap=>{
   clearTimeout(timer);
   entries.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat&&CMAP[x.cat])x.cat=CMAP[x.cat];entries.set(d.id,x)});
-  ready=true;$('status').textContent='資料存在你的 claude.ai 帳號裡，手機和電腦打開都是同一份。';render();
+  ready=true;document.body.dataset.ready='1';$('status').textContent='資料存在你的 claude.ai 帳號裡，手機和電腦打開都是同一份。';render();
  },err=>{clearTimeout(timer);$('status').textContent='讀取紀錄失敗：'+(err&&err.message||err)});
  db.doc('meta/merchants').onSnapshot(s=>{if(s.exists)merch={...(s.data().map||{})};if(!(s.metadata&&s.metadata.fromCache))merchReady=true},()=>{});
  db.doc('meta/cards').onSnapshot(s=>{if(s.exists)cards=JSON.parse(JSON.stringify(s.data().list||[]));if(s.exists||!(s.metadata&&s.metadata.fromCache))cardsReady=true;render();if(view==='best')renderBest()},()=>{cardsReady=true;render()});
