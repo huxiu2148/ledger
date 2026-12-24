@@ -618,6 +618,39 @@ function parseSms(x){
 }
 
 
+/* ---------- statement text (Live Text / copy-paste) ---------- */
+function parseStmt(text){
+ let t=String(text||'').replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)).replace(/[，]/g,',').replace(/[－−–]/g,'-').replace(/／/g,'/');
+ try{const j=JSON.parse(t);const rows=(j.rows||j||[]).filter(r=>r&&isFinite(+r.amount)).map(r=>({date:String(r.date||''),merchant:String(r.merchant||''),amount:+r.amount}));if(rows.length)return {rows,total:isFinite(+j.total)&&j.total!=null?+j.total:null,mode:'json'}}catch(_){}
+ const lines=t.split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const D='(?:\\d{2,4}[/.-])?\\d{1,2}[/.-]\\d{1,2}';const A='-?\\$?-?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|-?\\$?-?\\d+(?:\\.\\d+)?';
+ const CUR=/\b(USD|JPY|KRW|EUR|CNY|HKD|SGD|THB|GBP|AUD|CAD|MYR|VND|PHP)\b/i;
+ const num=x=>+String(x).replace(/[$,]/g,'');
+ let total=null;const rows=[];
+ const totRe=/(本期應繳|應繳總額|本期應付|應付總額|本期帳單金額)[^\d-]*(-?[\d,]+(?:\.\d+)?)/;
+ for(const l of lines){const m=l.match(totRe);if(m&&total==null)total=num(m[2])}
+ const rowRe=new RegExp('^('+D+')\\s+(?:('+D+')\\s+)?(.+?)\\s+('+A+')(?:\\s*(?:元|TWD|NT\\$?))?(?:\\s+.*)?$');
+ for(const l of lines){if(totRe.test(l))continue;const m=l.match(rowRe);if(!m)continue;
+  let mer=m[3],amt=m[4];
+  // when a foreign amount sits in the merchant part, the TWD figure is the last bare number on the line
+  const nums=[...l.matchAll(new RegExp('('+A+')','g'))].map(x=>({v:x[1],i:x.index}));
+  const cm=l.match(CUR);if(cm){const after=nums.filter(x=>x.i>l.indexOf(cm[0])+cm[0].length);if(after.length>=1){amt=after[after.length-1].v}mer=mer.replace(new RegExp('\\s*'+CUR.source+'.*$','i'),'').replace(/\s+[\d,.]+$/,'')}
+  mer=mer.replace(/\s+(TW|TWN|KR|JP|US|CN|HK|SG|TH)$/i,'').trim();
+  if(!mer||/^[\d,.\s-]+$/.test(mer))continue;
+  rows.push({date:m[1],merchant:mer,amount:num(amt)})}
+ if(rows.length)return {rows,total,mode:'row'};
+ // column layout: dates, merchants and amounts come as separate blocks in the same order
+ const dRe=new RegExp('^'+D+'$'),aRe=new RegExp('^('+A+')(?:\\s*(?:元|TWD))?$');
+ const ds=[],ms=[],as=[];
+ for(const l of lines){if(totRe.test(l)||/^(消費日|入帳日|交易日|說明|摘要|金額|新臺幣|新台幣|臺幣|台幣|幣別|外幣|卡號|消費明細|帳單)/.test(l))continue;
+  const pp=l.split(' ');if(pp.every(x=>dRe.test(x))){ds.push(pp[0]);continue}
+  if(aRe.test(l)){as.push(num(l.match(aRe)[1]));continue}
+  if(!CUR.test(l)&&!/^[\d,.\s:-]+$/.test(l))ms.push(l)}
+ const n=Math.min(ds.length,ms.length,as.length);
+ if(n&&ds.length===as.length)return {rows:ds.slice(0,n).map((d,i)=>({date:d,merchant:ms[i],amount:as[i]})),total,mode:'col',warn:ms.length!==n?'商家行數跟金額筆數不一樣，請逐筆看一下':''};
+ return {rows:[],total,mode:'none'};
+}
+
 /* ---------- import records: pay| sms| ntf| ---------- */
 function parseFile(txt){
  const recs=[];let c=null;
@@ -1084,7 +1117,9 @@ function cardDetail(c,k){
  +'<label class="lab2">Apple Pay 末四碼（選填，可以填好幾個）<input name="dpan" inputmode="numeric" autocomplete="off" value="'+esc((c.dpan||[]).join(', '))+'" placeholder="例：5678, 9012"></label>'
  +'<p class="meta">Apple Pay 用的號碼和實體卡不一樣：打開「錢包」點這張卡，點右上角「…」再點「卡片資訊」，「裝置帳號號碼」的末四碼就是。每支 iPhone、Apple Watch 各有一組。</p>'
  +'<div class="row"><button class="btn inv sm">儲存</button></div></form></div></details>'
- +'<div class="sub"><h3>帳單對帳</h3><p class="meta">上傳這期帳單截圖（一次最多 10 張，可以分批），Claude 會讀出明細，逐筆跟這張卡的紀錄比對。</p><label class="btn gh sm" style="background:var(--bg)" for="rf_'+esc(c.id)+'">選帳單截圖</label><input type="file" id="rf_'+esc(c.id)+'" class="rfile" data-rc="'+esc(c.id)+'" accept="image/*" multiple hidden>'+reconHTML(c,k)+'</div></details>'
+ +'<div class="sub"><h3>帳單對帳</h3>'+(sample?'<p class="meta">上傳這期帳單截圖（一次最多 10 張，可以分批），Claude 會讀出明細，逐筆跟這張卡的紀錄比對。</p><label class="btn gh sm" style="background:var(--bg)" for="rf_'+esc(c.id)+'">選帳單截圖</label><input type="file" id="rf_'+esc(c.id)+'" class="rfile" data-rc="'+esc(c.id)+'" accept="image/*" multiple hidden>':'')
+ +'<form class="ed stx" data-stx="'+esc(c.id)+'"><p class="meta">在「照片」打開帳單截圖，長按文字，按「全選」再「拷貝」，貼到下面。可以一張一張貼，會一直加上去。</p><label>帳單文字<textarea name="t" rows="4" placeholder="例：11/03 11/05 EXIMBAY*weverse 2,179"></textarea></label><div class="row"><button class="btn inv sm" type="submit">讀這段</button>'+(recon[c.id]&&recon[c.id].k===k&&recon[c.id].rows.length?'<button class="btn gh sm" type="button" data-stxclr="'+esc(c.id)+'" style="background:var(--bg)">清空重來</button>':'')+'</div></form>'
+ +reconHTML(c,k)+'</div></details>'
  +'<details class="dd" data-sec="'+esc(c.id)+':rl"'+(secOpen.has(c.id+':rl')?' open':'')+'><summary>回饋規則</summary><div class="sub">'+rulesHTML(c)+'<div class="row"><button class="btn gh sm" style="background:var(--bg)" data-chk="'+esc(c.id)+'">查官網有沒有更新</button><button class="btn gh sm" style="background:var(--bg)" data-rj="'+esc(c.id)+'">編輯規則 JSON</button></div><div id="upd_'+esc(c.id)+'"></div></div></details>'
  +'</div>';
 }
@@ -1264,22 +1299,23 @@ $('addBtn').onclick=()=>{if(editing==='new'){closeEditor();return}openAdd()};
 $('q').oninput=()=>{if(!editing||editing==='new')renderList(monthList())};
 let pick=null,catAll=false;
 $('catMore').onclick=()=>{catAll=!catAll;render()};
-function pickBar(){const b=$('pickBar');if(!b)return;
- b.innerHTML=pick?'<span class="meta">已選 '+pick.size+' 筆</span><button class="btn inv sm" type="button" id="pkOn"'+(pick.size?'':' disabled')+'>標成 💟</button><button class="btn gh sm" type="button" id="pkOff"'+(pick.size?'':' disabled')+' style="background:var(--tile)">移出代購</button><button class="btn gh sm" type="button" id="pkEnd" style="background:var(--tile)">完成</button>'
-  :'<button class="btn gh sm" type="button" id="pkStart" style="background:var(--tile)">批次標 💟</button>'}
-async function pickApply(on){const ids=[...pick];let n=0;
+function pickBar(){const b=$('pickBar');if(!b)return;const dis=pick&&pick.size?'':' disabled';
+ b.innerHTML=pick?'<span class="meta">已選 '+pick.size+' 筆</span><button class="btn inv sm" type="button" id="pkOn"'+dis+'>標成 💟</button><button class="btn inv sm" type="button" id="pkHt"'+dis+'>標成 💝</button><button class="btn gh sm" type="button" id="pkOff"'+dis+' style="background:var(--tile)">拿掉標記</button><button class="btn gh sm" type="button" id="pkEnd" style="background:var(--tile)">完成</button>'
+  :'<button class="btn gh sm" type="button" id="pkStart" style="background:var(--tile)">批次標 💟／💝</button>'}
+async function pickApply(tag){const ids=[...pick];let n=0;
  for(const id of ids){const e=entries.get(id);if(!e||e.kind)continue;let ne;
-  if(on){if(e.cat===DG)continue;ne={...e,prevCat:e.cat,cat:DG,noCount:true}}
-  else{if(e.cat!==DG)continue;ne={...e,cat:e.prevCat&&e.prevCat!==DG?e.prevCat:guessCat(e.merchant),noCount:false};delete ne.prevCat}
+  if(tag){if(e.cat===tag)continue;ne={...e,prevCat:isNC(e.cat)?(e.prevCat||guessCat(e.merchant)):e.cat,cat:tag,noCount:true}}
+  else{if(!isNC(e.cat))continue;ne={...e,cat:e.prevCat&&!isNC(e.prevCat)?e.prevCat:guessCat(e.merchant),noCount:false};delete ne.prevCat}
   entries.set(id,ne);n++;try{await db.doc('entries/'+id).set(ne)}catch(err){say('存檔失敗：'+(err&&err.message||err));break}}
- pick=null;render();pickBar();say(on?n+' 筆標成 💟，預設不計入花費。':n+' 筆拿掉 💟，改回原本的分類。')}
+ pick=null;render();pickBar();say(tag?n+' 筆標成 '+catName(tag)+'，預設不計入花費，手續費也會跟著。':n+' 筆拿掉標記，改回原本的分類。')}
 document.addEventListener('click',ev=>{const t=ev.target;if(!t.id||!t.id.startsWith('pk'))return;
  if(t.id==='pkStart'){if(editing)closeEditor();pick=new Set();renderList(monthList());pickBar();const b=$('pkEnd');if(b)b.focus()}
  if(t.id==='pkEnd'){pick=null;renderList(monthList());pickBar();const b=$('pkStart');if(b)b.focus()}
- if(t.id==='pkOn')pickApply(true);if(t.id==='pkOff')pickApply(false)});
+ if(t.id==='pkOn')pickApply(DG);if(t.id==='pkHt')pickApply(HT);if(t.id==='pkOff')pickApply(null)});
 const listClick=ev=>{const b=ev.target.closest('.it');if(!b)return;if(pick){const id=b.dataset.id;const e=entries.get(id);if(!e||e.opening)return;pick.has(id)?pick.delete(id):pick.add(id);b.classList.toggle('picked',pick.has(id));b.setAttribute('aria-pressed',pick.has(id));pickBar();return}if(editing===b.dataset.id){closeEditor();return}openEditor(b.dataset.id)};
 $('list').addEventListener('click',listClick);
 $('cardsBody').addEventListener('click',async ev=>{
+ {const sc=ev.target.closest&&ev.target.closest('[data-stxclr]');if(sc){delete recon[sc.dataset.stxclr];renderCards();return}}
  const t=ev.target;
  const op=t.closest('[data-open]');if(op){const id=op.dataset.open;if(editing)closeEditor();openCard=openCard===id?null:id;renderCards();return}
  const it=t.closest('.it');if(it){const e=entries.get(it.dataset.id);if(e&&e.opening){secOpen.add(e.cid+':op');renderCards();return}listClick(ev);return}
@@ -1300,6 +1336,11 @@ $('cardsBody').addEventListener('change',async ev=>{
  if(t.matches('.rfile')){const c=cardById(t.dataset.rc);if(t.files.length)await readStatement(c,t.files);t.value='';return}
 });
 $('cardsBody').addEventListener('submit',async ev=>{
+ const sx=ev.target.closest('form.stx');if(sx){ev.preventDefault();const c=cardById(sx.dataset.stx);if(!c)return;const k=cardKey[c.id]??curKey(c);const p=parseStmt(sx.elements.t.value);
+  if(!p.rows.length){say('這段文字裡找不到消費明細。截圖可以傳給 Claude，幫你轉成可以貼的格式。');return}
+  const prev=recon[c.id]&&recon[c.id].k===k?recon[c.id]:{k,rows:[],total:null};const base=prev.rows.length?Math.max(...prev.rows.map(r=>r.img))+1:0;let add=0;const all=[...prev.rows];
+  for(const r of p.rows){const x={img:base,date:r.date,merchant:r.merchant,amount:r.amount,t:rowDate(c,k,r.date)};if(all.some(y=>y.date===x.date&&y.amount===x.amount&&y.merchant===x.merchant))continue;all.push(x);add++}
+  recon[c.id]={k,rows:all,total:p.total!=null?p.total:prev.total};renderCards();say('讀到 '+p.rows.length+' 筆，新加 '+add+' 筆'+(p.mode==='col'?'（照順序配對，請逐筆看一下）':'')+(p.warn?'。'+p.warn:'')+'。');return}
  const cbf=ev.target.closest('form.cbf');if(cbf){ev.preventDefault();await saveCobrand(cbf.dataset.cbf,cbf.elements.fam.value,cbf.elements.auto.checked);return}
  const lf=ev.target.closest('form.l4f');
  if(lf){ev.preventDefault();const cid=lf.dataset.l4f;const sp=v=>[...new Set(String(v||'').split(/[^0-9]+/).filter(x=>/^\d{4}$/.test(x)))];const a=sp(lf.elements.last4.value),b=sp(lf.elements.dpan.value);
