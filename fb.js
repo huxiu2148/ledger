@@ -74,9 +74,9 @@ function renderCloud(user,tok){
   +'<p class="lab">匯入備份或紀錄檔</p><label class="btn inv sm" for="cbFile">選檔案</label><input type="file" id="cbFile" accept=".json,application/json" hidden><div id="cbOut" class="msg"></div>'
   +'<div class="row"><button class="btn gh sm" id="fbOut" style="background:var(--bg)">登出</button></div>';
  $('cbFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const out=$('cbOut');
-  try{const obj=JSON.parse(await f.text());const isAdd=obj.kind==='ledger-add';if(!confirm(isAdd?'要加入 '+(obj.accounts||[]).length+' 個帳戶和 '+Object.keys(obj.entries||{}).length+' 筆紀錄嗎？現在的資料不會被蓋掉。':'要把備份裡的 '+Object.keys(obj.docs||{}).length+' 份資料寫進來嗎？同名的會被蓋過。'))return;
+  try{const obj=JSON.parse(await f.text());const isAdd=obj.kind==='ledger-add';if(!confirm(isAdd?'要加入 '+((obj.accounts||[]).length?(obj.accounts||[]).length+' 個帳戶和 ':'')+Object.keys(obj.entries||{}).length+' 筆紀錄'+(obj.paid?'，並把帳單標成已繳':'')+'嗎？現在的資料不會被蓋掉。':'要把備份裡的 '+Object.keys(obj.docs||{}).length+' 份資料寫進來嗎？同名的會被蓋過。'))return;
    out.textContent='搬資料中…';const r=await window.ledgerApi.restore(obj);const c=r.check;
-   out.textContent=isAdd?'加入 '+r.accounts+' 個帳戶、'+r.entries+' 筆紀錄'+(r.skipped?'，'+r.skipped+' 個帳戶已經有了沒重加':'')+'。':'寫入 '+r.n+' 份。'+(c&&c.bad?(c.bad.length?'有數字對不上：'+c.bad.join('、'):'核對過了：筆數、總金額和各卡本期應繳都和備份一樣。'):'');
+   out.textContent=isAdd?'加入 '+r.accounts+' 個帳戶、'+r.entries+' 筆紀錄'+(r.paid?'，'+r.paid+' 期帳單標成已繳':'')+(r.moved?'，'+r.moved+' 筆移到銀行入帳的那一期':'')+(r.dups&&r.dups.length?'。這幾筆已經有了，沒重加：'+r.dups.join('、'):'')+(r.miss&&r.miss.length?'。找不到這些帳戶：'+r.miss.join('、'):'')+(r.held&&r.held.length?'，所以先沒加：'+r.held.join('、'):'')+(r.skipped?'，'+r.skipped+' 個帳戶已經有了沒重加':'')+'。':'寫入 '+r.n+' 份。'+(c&&c.bad?(c.bad.length?'有數字對不上：'+c.bad.join('、'):'核對過了：筆數、總金額和各卡本期應繳都和備份一樣。'):'');
   }catch(e){out.textContent='搬資料失敗：'+(e.message||e)}finally{ev.target.value=''}};
 }
 document.addEventListener('click',ev=>{const t=ev.target;if(t.id==='fbLogin')login(false);if(t.id==='fbLoginR')login(true);if(t.id==='fbRecheck')location.reload();if(t.id==='fbOut')signOut(auth).then(()=>location.reload())});

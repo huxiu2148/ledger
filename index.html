@@ -779,8 +779,8 @@ function redeemIn(c,k){const p=points[c.id];if(!p)return 0;return (p.ev||[]).fil
 function cycleStats(c,k){
  const list=cardEntries(c,k);const used={};let spend=0,fee=0,rew=0;const per={};
  for(const e of list){if(e.void){per[e.id]={r:0,label:'已作廢'};continue}if(e.kind==='xfer'){const ta=acctById(e.to);if(e.topup||(ta&&(ta.type==='wallet'||ta.type==='stored'))){const r=calcReward(c,{...e,merchant:e.merchant||e.note||'儲值',cat:'其他',cid:c.id},used);per[e.id]=r;rew+=r.r}else per[e.id]={r:0,label:'轉出，不算回饋'};continue}if(e.isFee)fee+=twd(e);else spend+=twd(e);fee+=feeOf(e);const r=calcReward(c,e,used);per[e.id]=r;rew+=r.r}
- const red=redeemIn(c,k);let xout=0;for(const e of entries.values())if(!e.del&&e.kind==='xfer'&&e.from==='c:'+c.id&&cycleKey(c,e.t,e.shift)===k)xout+=twd(e);
- return {list,spend,fee,rew,red,xout,due:spend+fee+xout-red,per,used};
+ const red=redeemIn(c,k);let xout=0,cred=0;for(const e of entries.values()){if(e.del||e.void||cycleKey(c,e.t,e.shift)!==k)continue;if(e.kind==='xfer'&&e.from==='c:'+c.id)xout+=twd(e);else if(e.kind==='income'&&e.to==='c:'+c.id)cred+=twd(e)}
+ return {list,spend,fee,rew,red,cred,xout,due:spend+fee+xout-red-cred,per,used};
 }
 const statCache=new Map();
 function stats(c,k){const id=c.id+':'+k;if(!statCache.has(id))statCache.set(id,cycleStats(c,k));return statCache.get(id)}
@@ -1067,10 +1067,10 @@ async function importText(txt){
 /* ---------- 信用卡 view ---------- */
 async function fixL4(){for(const [id,e] of [...entries]){if(e.del||!e.l4miss||e.cid)continue;const c=cards.find(c=>[...(c.last4||[]),...(c.dpan||[])].includes(e.l4miss));if(c){const ne={...e,cid:c.id};delete ne.l4miss;delete ne.acct;entries.set(id,ne);try{await db.doc('entries/'+id).set(ne)}catch(_){}}}render()}
 function cardPickHTML(){
- const l=[...entries].filter(([,e])=>!e.del&&e.l4miss&&!e.cid).sort((a,b)=>b[1].t-a[1].t);if(!l.length)return '';
+ const l=[...entries].filter(([,e])=>!e.del&&(e.l4miss||e.askCard)&&!e.cid&&!e.kind).sort((a,b)=>b[1].t-a[1].t);if(!l.length)return '';
  return '<section class="tile pendT"><h2 class="h2">哪張卡刷的？'+l.length+' 筆</h2><p class="meta">通知裡的末四碼還沒對到卡片，選一下就好，勾「記住」以後同一組號碼會自動對。</p>'+l.map(([id,e])=>{const d=new Date(e.t);
-  return '<form class="ed pend cpick" data-cpick="'+esc(id)+'"><p class="pt"><b>'+(d.getMonth()+1)+'/'+d.getDate()+'</b> '+esc(e.merchant||'（沒有商家名稱）')+' '+esc(amtText(e))+' · 末四碼 '+esc(e.l4miss)+(e.pay==='Apple Pay'?' · Apple Pay':'')+'</p>'
-  +'<label>哪張卡<select name="c"><option value="">選一張</option>'+cards.map(c=>opt(c.id,'',c.name)).join('')+'</select></label><label class="chk"><input type="checkbox" name="keep" checked> 記住 '+esc(e.l4miss)+' 是這張卡'+(e.pay==='Apple Pay'?'的 Apple Pay 號碼':'')+'</label><div class="row"><button class="btn inv sm">確定</button></div></form>'}).join('')+'</section>';
+  return '<form class="ed pend cpick" data-cpick="'+esc(id)+'"><p class="pt"><b>'+(d.getMonth()+1)+'/'+d.getDate()+'</b> '+esc(e.merchant||'（沒有商家名稱）')+' '+esc(amtText(e))+(e.l4miss?' · 末四碼 '+esc(e.l4miss):' · 帳單看不出是哪張')+(e.pay?' · '+esc(e.pay):'')+'</p>'
+  +'<label>哪張卡<select name="c"><option value="">選一張</option>'+(e.askCard&&!e.l4miss?cards.filter(c=>e.askCard.includes(c.id)):cards).map(c=>opt(c.id,'',c.name)).join('')+'</select></label>'+(e.l4miss?'<label class="chk"><input type="checkbox" name="keep" checked> 記住 '+esc(e.l4miss)+' 是這張卡'+(e.pay==='Apple Pay'?'的 Apple Pay 號碼':'')+'</label>':'')+'<div class="row"><button class="btn inv sm">確定</button></div></form>'}).join('')+'</section>';
 }
 function daysTo(c){const [,end]=cycleRange(c,curKey(c));return Math.max(0,Math.ceil((end-now)/864e5))}
 function renderCards(){
@@ -1102,6 +1102,7 @@ function cardDetail(c,k){
  +(s.fee?'<div class="kv"><span>海外手續費</span><span class="mono">'+esc(fmt(s.fee))+'</span></div>':'')
  +(s.xout?'<div class="kv"><span>用卡儲值、轉出</span><span class="mono">'+esc(fmt(s.xout))+'</span></div>':'')
  +(s.red?'<div class="kv"><span>點數折抵</span><span class="mono">-'+esc(fmt(s.red))+'</span></div>':'')
+ +(s.cred?'<div class="kv"><span>回饋入帳</span><span class="mono">-'+esc(fmt(s.cred))+'</span></div>':'')
  +'<div class="kv"><span><b>應繳</b></span><span class="mono"><b>'+esc(fmt(s.due))+'</b></span></div>'
  +'<div class="kv"><span>預估回饋</span><span class="mono">'+esc(fmt2(s.rew))+(c.pts?' 點':' 元')+'</span></div>'
  +(isCur?'<label class="chk"><input type="checkbox" data-paid="'+esc(pg)+'|'+pk+'"'+(paid[pg]?.[pk]?' checked':'')+'> 上期帳單已繳（剩餘額度不再扣上期）</label>':'')
@@ -1349,7 +1350,7 @@ $('cardsBody').addEventListener('submit',async ev=>{
  const pf=ev.target.closest('form.cpick');
  if(pf){ev.preventDefault();const id=pf.dataset.cpick;const e=entries.get(id);const cid=pf.elements.c.value;if(!e||!cid){say('先選一張卡。');return}
   if(pf.elements.keep&&pf.elements.keep.checked&&e.l4miss){const fld=e.pay==='Apple Pay'?'dpan':'last4';await saveCards(cards.map(c=>c.id===cid?{...c,[fld]:[...new Set([...(c[fld]||[]),e.l4miss])]}:c));}
-  const ne={...e,cid};delete ne.l4miss;delete ne.acct;entries.set(id,ne);await db.doc('entries/'+id).set(ne);await fixL4();say('記到 '+(cardById(cid)?.name||'這張卡')+' 了。');return}
+  const ne={...e,cid};delete ne.l4miss;delete ne.askCard;delete ne.acct;entries.set(id,ne);await db.doc('entries/'+id).set(ne);await fixL4();say('記到 '+(cardById(cid)?.name||'這張卡')+' 了。');return}
  const of=ev.target.closest('form.of');
  if(of){ev.preventDefault();const [cid,kk]=of.dataset.of.split('|');const k=+kk;const c=cardById(cid);const el=of.elements;const amt=num(el.amt.value);if(isNaN(amt))return;
   const st=cycleRange(c,k)[0];const id='open_'+cid+'_'+k;const ne={t:st.getTime()+12*36e5,amt,cur:'TWD',merchant:'期初金額',cat:'其他',src:'opening',opening:true,cid,rw:isNaN(num(el.rw.value))?0:num(el.rw.value),note:el.note.value.trim(),del:false,pay:'',cty:'台灣',online:false};
@@ -1386,7 +1387,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setView(b.datase
 /* ---------- 帳戶 view ---------- */
 const ATYPE={bank:'銀行',wallet:'電子錢包',cash:'現金',stored:'儲值卡',other:'其他資產',loan:'貸款'};
 const GDEF={wallet:'電子錢包',cash:'現金',stored:'儲值卡',other:'其他資產',loan:'貸款'};
-const INCATS=['薪資','獎金','💟 代購收款','💝 收款','利息','退款','其他收入'];const DGIN='💟 代購收款';const HTIN='💝 收款';
+const INCATS=['薪資','獎金','💟 代購收款','💝 收款','利息','回饋','投資','退款','其他收入'];const DGIN='💟 代購收款';const HTIN='💝 收款';
 const acctById=id=>accts.find(a=>a.id===id);
 const isXfer=e=>e.kind==='xfer';
 const isInc=e=>e.kind==='income';
@@ -1725,9 +1726,28 @@ function ledgerCheck(exp){
 }
 async function addBundle(obj){
  let na=0,ne=0;const have=new Set(accts.map(a=>a.id));const add=(obj.accounts||[]).filter(a=>a&&a.id&&!have.has(a.id));
- if(add.length){const l=[...accts];for(const x of add){const g=grpOf(x);const li=l.map(grpOf).lastIndexOf(g);if(li>=0)l.splice(li+1,0,x);else l.push(x);na++}accts=l;await db.doc('meta/accounts').set({list:accts,gorder:acctGorder})}
- for(const [id,e] of Object.entries(obj.entries||{})){if(!/^[A-Za-z0-9_-]+$/.test(id))continue;if(entries.has(id))continue;entries.set(id,e);await db.doc('entries/'+id).set(e);ne++;if(ne%20===0)say('加入中… '+ne)}
- statCache.clear();render();return {n:na+ne,accounts:na,entries:ne,skipped:(obj.accounts||[]).length-na};
+ const putA=async x=>{const l=[...accts];const g=grpOf(x);const li=l.map(grpOf).lastIndexOf(g);if(li>=0)l.splice(li+1,0,x);else l.push(x);accts=l;na++;await db.doc('meta/accounts').set({list:accts,gorder:acctGorder})};
+ for(const x of add)await putA(x);
+ const map={},miss=[];const txt=a=>(a.name||'')+' '+(a.alias||'');
+ for(const [k,r] of Object.entries(obj.refs||{})){
+  if(r.card){const c=cardById(r.card)||cards.find(c=>(r.names||[]).some(n=>new RegExp(n,'i').test(c.name)));if(c)map[k]='c:'+c.id;else miss.push(r.label||k);continue}
+  const ok=a=>a.type!=='loan'&&(!r.type||a.type===r.type)&&(!r.cur||acur(a)===r.cur);let hit=(r.ids||[]).map(acctById).find(a=>a&&ok(a)&&(!r.names||r.names.some(n=>new RegExp(n,'i').test(txt(a)))));
+  if(!hit)for(const n of r.names||[]){const l=accts.filter(a=>ok(a)&&new RegExp(n,'i').test(txt(a))&&!(r.not||[]).some(x=>new RegExp(x,'i').test(txt(a))));if(l.length){hit=l[0];break}}
+  if(!hit&&r.create){const x={...r.create,id:'a'+Date.now().toString(36)+na};await putA(x);hit=x}
+  if(hit)map[k]=hit.id;else miss.push(r.label||k)}
+ const rs=v=>typeof v==='string'&&v.startsWith('@')?map[v.slice(1)]:v;const day=t=>dstr(t);const skipped=[],held=[];
+ const pool=[...entries.values()].filter(e=>!e.del);
+ for(const [id,e0] of Object.entries(obj.entries||{})){if(!/^[A-Za-z0-9_-]+$/.test(id))continue;if(entries.has(id))continue;
+  const e={...e0};let bad=false;for(const f of ['to','from','acct','cid']){if(e[f]!=null){const v=rs(e[f]);if(v===undefined){bad=true;break}if(f==='cid'&&v.startsWith('c:'))e[f]=v.slice(2);else e[f]=v}}
+  if(bad){held.push(e.merchant||e.note||e.cat||'');continue}
+  if(e.askCard){e.askCard=e.askCard.filter(x=>cardById(x));if(!e.askCard.length)delete e.askCard}
+  const lbl=(e.merchant||catName(e.cat||'')||'')+' '+fmt(e.amt);
+  const di=pool.findIndex(x=>(x.kind||'')===(e.kind||'')&&Math.abs((+x.amt||0)-(+e.amt||0))<0.005&&day(x.t)===day(e.t)&&(e.kind?x.to===e.to:(e.cid?x.cid===e.cid:(!x.cid||(e.askCard||[]).includes(x.cid)))));
+  if(di>=0){pool.splice(di,1);skipped.push(lbl);continue}
+  entries.set(id,e);await db.doc('entries/'+id).set(e);ne++;if(ne%20===0)say('加入中… '+ne)}
+ let nf=0;for(const [id,pt] of Object.entries(obj.patch||{})){const e=entries.get(id);if(!e||e.del||!pt||!pt.set)continue;if(pt.if&&Object.entries(pt.if).some(([k,v])=>e[k]!==v))continue;const ch={};for(const k of ['shift'])if(k in pt.set&&e[k]!==pt.set[k])ch[k]=pt.set[k];if(!Object.keys(ch).length)continue;const ne={...e,...ch};entries.set(id,ne);await db.doc('entries/'+id).set(ne);nf++}
+ let np=0;if(obj.paid&&typeof obj.paid==='object'){const m={...paid};for(const[g,v]of Object.entries(obj.paid)){if(!v||typeof v!=='object')continue;m[g]={...(m[g]||{})};for(const[k,b]of Object.entries(v))if(b===true&&!m[g][k]){m[g][k]=true;np++}}if(np){paid=m;await db.doc('meta/paid').set({map:paid})}}
+ try{await fixFees()}catch(_){}statCache.clear();render();return {n:na+ne+np+nf,accounts:na,entries:ne,paid:np,moved:nf,skipped:(obj.accounts||[]).length-add.length,dups:skipped,held,miss};
 }
 async function restoreBackup(obj){
  if(db&&obj&&obj.kind==='ledger-add')return addBundle(obj);
