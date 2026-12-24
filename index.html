@@ -220,6 +220,124 @@ details.more .ed input,details.more .ed select{background:var(--tile)}
 .pickbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .it.picked{background:var(--fg);color:var(--bg)}.it.picked .mt,.it.picked .tm,.it.picked small{color:inherit;opacity:.8}
 .dgT h2{margin:0 0 8px}
+/* ---- v2: app shell (bottom tab bar, sheet, grouped lists) ---- */
+:root{--bg:light-dark(#f2f2f7,#000);--tile:light-dark(#fff,#1c1c1e);--fld:light-dark(#f2f2f7,#2c2c2e);--segsel:light-dark(#fff,#5a5a5f);
+--ink:light-dark(#1c1c1e,#f2f2f7);--dim:light-dark(#6c6c70,#98989f);--off:light-dark(#aeaeb2,#5a5a5f);--line:light-dark(#e5e5ea,#2c2c2e);
+--sig:light-dark(#c8401f,#e0582f);--inv:light-dark(#1c1c1e,#f2f2f7);--oninv:light-dark(#fff,#000);--pos:light-dark(#1e7d45,#4cc27a);
+--tabh:64px;--safeb:env(safe-area-inset-bottom,0px)}
+body{background:var(--bg)}
+.app,.app.app{display:block;max-width:560px;margin:0 auto;padding:0 16px calc(var(--tabh) + var(--safeb) + 28px)}
+.col{gap:12px}
+.top{position:sticky;top:0;z-index:20;height:auto;min-height:56px;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.01em}
+.circ{width:40px;height:40px;background:var(--tile)}
+.ml{font:600 15px var(--num);min-width:4.8em}
+.tile{border-radius:24px;padding:20px}
+body:not([data-view=more]) .v-more,body:not([data-view=cards]):not([data-view=best]) .v-cb{display:none!important}
+.status{text-align:center;padding:16px 4px 0}
+/* hero */
+.hero .lab{font-size:14px}
+.hero .num{margin:10px 0 8px}
+.hero .meta{font:400 13px var(--sans);letter-spacing:0}
+.days{height:48px;margin-top:18px;gap:2px}
+.days i{border-radius:2px}
+.hstat{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.hstat .lab{font-size:12px}
+.hstat .v{font:600 20px var(--num);font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstat .s{font-size:12px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* categories */
+.cats h2,.lhead h2{font-size:17px;font-weight:700;margin:0}
+.cats h2{margin-bottom:8px}
+.bar{grid-template-columns:28px 4.2em minmax(0,1fr) 5.6em;gap:10px;min-height:40px}
+.cats:not(.all) .bar:nth-child(n+6){display:none}
+.linkb{min-height:44px;font-size:14px;font-weight:600;color:var(--dim);width:100%;margin-top:4px;border-top:1px solid var(--line)}
+.linkb[hidden]{display:none}
+.ci{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;background:var(--ct,var(--fld))}
+.ci.sm{width:28px;height:28px;font-size:15px}
+.ci[data-k="0"]{--ct:light-dark(hsl(28 80% 92%),hsl(28 30% 24%))}.ci[data-k="1"]{--ct:light-dark(hsl(210 75% 92%),hsl(210 30% 24%))}
+.ci[data-k="2"]{--ct:light-dark(hsl(330 70% 93%),hsl(330 26% 24%))}.ci[data-k="3"]{--ct:light-dark(hsl(140 50% 90%),hsl(140 22% 22%))}
+.ci[data-k="4"]{--ct:light-dark(hsl(270 60% 93%),hsl(270 24% 25%))}.ci[data-k="5"]{--ct:light-dark(hsl(232 60% 93%),hsl(232 24% 26%))}
+.ci[data-k="6"]{--ct:light-dark(hsl(185 55% 89%),hsl(185 26% 21%))}.ci[data-k="7"]{--ct:light-dark(hsl(2 75% 93%),hsl(2 28% 24%))}
+.ci[data-k="8"]{--ct:light-dark(hsl(46 85% 88%),hsl(46 30% 21%))}.ci[data-k="9"]{--ct:light-dark(hsl(340 80% 93%),hsl(340 30% 25%))}
+.ci[data-k="10"]{--ct:var(--fld)}
+/* list */
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px 0;min-height:52px}
+.pickbar{margin:0;justify-content:flex-end}
+.pickbar .btn{height:36px;border-radius:18px;font-size:14px;padding:0 14px;background:var(--tile)!important}
+.pickbar .btn.inv{background:var(--inv)!important}
+.search{background:var(--tile);height:44px;border-radius:22px}
+.search[hidden]{display:none}
+.list{gap:12px;margin-top:0}
+.day{border-radius:24px;padding:2px 16px}
+.day h3{font-size:13px;font-weight:600;color:var(--dim);padding:12px 0 6px}
+.day h3 span:last-child{font:500 13px var(--num)}
+.it{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:10px 0;min-height:60px}
+.day h3+div .it,.day h3+[data-wrap] .it{border-top:0}
+.it .mc{font-size:16px}
+.it .mt{font-size:12px;margin-top:1px}
+.it .mt b{font-weight:400;color:var(--dim)}
+.it .am{font:600 16px var(--num)}
+.it.picked{background:var(--inv);color:var(--oninv);border-radius:14px;padding-inline:8px;margin-inline:-8px;width:calc(100% + 16px)}
+/* forms */
+.ed input,.ed select,.chip,.mini,details.sec textarea,details.sec pre,.pf select,.pf input,.pf input[type=date]{background:var(--fld)}
+details.more{background:var(--fld)}
+details.more .ed input,details.more .ed select{background:var(--tile)}
+.btn.gh[style]{background:var(--fld)!important}
+/* segmented */
+.aseg,.rseg,.cseg{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:2px;background:var(--fld);border-radius:12px;padding:2px}
+.cseg{--n:2;margin:0 0 4px}
+.aseg button,.rseg button,.cseg button{height:34px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink)}
+.aseg [aria-checked=true],.rseg [aria-checked=true],.cseg [aria-pressed=true]{background:var(--segsel);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+/* tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--tabh) + var(--safeb));padding:6px max(8px,calc((100% - 560px)/2)) var(--safeb);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;background:color-mix(in srgb,var(--tile) 86%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;color:var(--dim);font-size:11px;font-weight:600}
+.tabbar button svg{width:25px;height:25px}
+.tabbar button[aria-pressed=true]{color:var(--ink)}
+.tabbar button[aria-pressed=true] svg{stroke-width:2.4}
+.tabbar .fab{width:56px;height:56px;min-height:0;border-radius:50%;background:var(--sig);color:#fff;justify-self:center;margin-top:-18px;box-shadow:0 6px 16px rgb(0 0 0/.18)}
+.tabbar .fab svg{width:26px;height:26px}
+/* status messages */
+#msg{position:fixed;z-index:45;left:16px;right:16px;bottom:calc(var(--tabh) + var(--safeb) + 12px);max-width:528px;margin:0 auto;background:var(--inv);color:var(--oninv);border-radius:16px;padding:12px 16px;font-size:14px;box-shadow:0 8px 24px rgb(0 0 0/.2)}
+#msg:empty{display:none}
+.toast{bottom:calc(var(--tabh) + var(--safeb) + 12px)}
+/* sheet */
+#addSlot.sheet{position:fixed;z-index:60;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--tile);border-radius:24px 24px 0 0;padding:0 16px calc(24px + var(--safeb));box-shadow:0 0 0 100vmax rgb(0 0 0/.4)}
+#addSlot.sheet .shd{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:14px 0 12px;background:var(--tile)}
+#addSlot.sheet .shd .aseg{flex:1}
+#addSlot.sheet .circ{background:var(--fld);width:36px;height:36px}
+#addSlot.sheet .ed>h2{display:none}
+#addSlot.sheet form.ed{padding:4px 0 0}
+body.sheeted{overflow:hidden}
+body.sheeted #msg{z-index:70}
+/* more */
+.grh{font-size:13px;font-weight:600;color:var(--dim);margin:16px 16px 6px}
+.grh:first-child{margin-top:4px}
+.grp{background:var(--tile);border-radius:20px;overflow:hidden}
+.grp>details.sec,.grp>#moreBody>details.sec,.grp>.mrow{background:none;border-radius:0;padding:0 16px;border-top:1px solid var(--line)}
+.grp>:first-child,.grp>#moreBody:first-child>details.sec:first-child{border-top:0}
+.grp details.sec summary,.mrow{min-height:52px;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.grp details.sec summary::after,.mrow .go{content:"›";font:400 22px var(--sans);color:var(--off);transition:transform .15s}
+.grp details.sec[open] summary::after{transform:rotate(90deg)}
+.grp details.sec>div{padding-bottom:16px}
+/* cards view */
+.v-cards .tile,.v-acct .tile,.v-best .tile{border-radius:24px}
+@media(min-width:880px){.side{position:static}}
+/* round 2 */
+[hidden]{display:none!important}
+:root{--mono:var(--num)}
+body{font-variant-numeric:tabular-nums}
+.meta,.cd,.axis,.kv,.ccrow .cd,.lim{font-family:var(--sans);letter-spacing:0}
+.num small{font:600 17px var(--num);letter-spacing:0}
+.v2,.v3,.bar b,.kv .mono,.it .am,.day h3 span:last-child{font-family:var(--num);font-variant-numeric:tabular-nums}
+.v2{font-weight:600;letter-spacing:-.01em}
+.days i,.bar .t i,.lim .t i{background:color-mix(in srgb,var(--ink) 78%,transparent)}
+.days i.z{background:var(--line)}
+body[data-ready] .status{display:none}
+body[data-ready][data-view=more] .status{display:block}
+:focus:not(:focus-visible){outline:none}
+.ed label.chk{display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+.ed label.chk input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
+.ed input:focus-visible,.ed select:focus-visible,.search:focus-visible,details.sec textarea:focus-visible{outline:2px solid color-mix(in srgb,var(--ink) 55%,transparent);outline-offset:0}
 
 #fbGate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px 16px 48px}#fbGate .tile{max-width:560px;margin:0 auto;display:grid;gap:14px}#fbGate .json{min-height:140px}#fbGate ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}#cloudBox{display:grid;gap:10px}#cloudBox .json{min-height:64px}
 .app{padding-top:calc(4px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(120px + env(safe-area-inset-bottom))}#fbGate{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(48px + env(safe-area-inset-bottom))}
@@ -228,101 +346,58 @@ details.more .ed input,details.more .ed select{background:var(--tile)}
 <body data-view="home">
 <div id="fbGate"><section class="tile" id="fbGateBody"><p>正在連線…</p></section></div>
 <div class="app">
- <div class="col side">
-  <header class="top">
-   <h1>記帳</h1>
-   <span class="vh-only v-home-inline"><button class="circ" id="prev" aria-label="上個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+ <header class="top">
+  <h1 id="vTitle">記帳</h1>
+  <span class="v-home-inline"><button class="circ" id="prev" aria-label="上個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
    <span class="ml" id="ml">—</span>
-   <button class="circ" id="next" aria-label="下個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></span>
-  </header>
-  <nav class="seg" aria-label="切換畫面"><button data-v="home" aria-pressed="true">記帳</button><button data-v="cards" aria-pressed="false">信用卡</button><button data-v="best" aria-pressed="false">刷哪張</button><button data-v="acct" aria-pressed="false">帳戶</button></nav>
-  <div class="v-home col">
-   <section class="tile hero" aria-label="本月總額">
-    <p class="lab" id="heroLab">本月支出</p>
-    <p class="num" id="big"><small>NT$</small>0</p>
-    <p class="meta" id="sub">這個月還沒有紀錄</p>
-    <p class="fx" id="fx"></p>
-    <div class="days" id="days" aria-hidden="true"></div>
-    <div class="axis" id="axis" aria-hidden="true"></div>
-   </section>
-   <div class="g2">
-    <section class="tile half"><p class="lab" id="todayLab">今天</p><p class="v" id="today">0</p><p class="s" id="todayS">還沒有花費</p></section>
-    <section class="tile half"><p class="lab">花最多</p><p class="v" id="topV">—</p><p class="s" id="topS">還沒有分類</p></section>
-   </div>
-   <section class="tile dgT" id="dgT" hidden></section>
-   <section class="tile cats"><h2>各類別</h2><div id="bars"><p class="none">記下第一筆後，這裡會列出各類別花了多少。</p></div></section>
-  </div>
-  <div class="g2 v-hc">
-   <button class="btn sig" id="addBtn">記一筆</button>
-   <label class="btn inv" for="file">匯入捷徑紀錄</label>
-  </div>
-  <input type="file" id="file" accept=".txt,text/plain">
-  <div class="msg" id="msg" role="status"></div>
-  <div id="addSlot"></div>
+   <button class="circ" id="next" aria-label="下個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+   <button class="circ" id="qBtn" aria-label="搜尋" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button></span>
+ </header>
+ <div class="cseg v-cb" role="group" aria-label="卡片畫面"><button data-v="cards" aria-pressed="false">我的卡</button><button data-v="best" aria-pressed="false">刷哪張</button></div>
+ <div class="v-home col">
+  <section class="tile hero" aria-label="本月總額">
+   <p class="lab" id="heroLab">本月支出</p>
+   <p class="num" id="big"><small>NT$</small>0</p>
+   <p class="meta" id="sub">這個月還沒有紀錄</p>
+   <p class="fx" id="fx"></p>
+   <div class="days" id="days" aria-hidden="true"></div>
+   <div class="axis" id="axis" aria-hidden="true"></div>
+   <div class="hstat"><div><p class="lab" id="todayLab">今天</p><p class="v" id="today">0</p><p class="s" id="todayS">還沒有花費</p></div><div><p class="lab">花最多</p><p class="v" id="topV">—</p><p class="s" id="topS">還沒有分類</p></div></div>
+  </section>
+  <section class="tile dgT" id="dgT" hidden></section>
+  <section class="tile cats" id="catsT"><h2>分類</h2><div id="bars"><p class="none">記下第一筆後，這裡會列出各類別花了多少。</p></div><button class="linkb" id="catMore" type="button" hidden>看全部分類</button></section>
+  <div class="lhead"><h2>明細</h2><div class="pickbar" id="pickBar"></div></div>
+  <input type="search" class="search" id="q" placeholder="搜尋商家、卡片、備註或分類" aria-label="搜尋" hidden>
+  <div class="list" id="list"></div>
  </div>
- <div class="col main">
-  <div class="v-home col">
-   <details class="sec" id="help"><summary>使用說明</summary><div class="howto">
-    <p><b>三個分頁</b></p>
-    <ul>
-     <li><b>記帳：</b>這個月花了多少、每天和各類別的花費、每一筆明細。</li>
-     <li><b>信用卡：</b>九張卡這期的應繳、回饋、剩餘額度和結帳倒數。點卡片看明細、點數、對帳和回饋規則。</li>
-     <li><b>刷哪張：</b>付錢前輸入商家和金額，看哪張卡回饋最多、要不要切方案或換付款方式。國家會記住上次選的。</li>
-     <li><b>帳戶：</b>銀行、電子錢包、現金、悠遊卡、貸款的餘額，還有總資產和淨資產。</li>
-    </ul>
-    <p><b>帳戶怎麼用</b></p>
-    <ol>
-     <li>「帳戶」分頁照銀行分組，點一組會展開主帳戶、子帳戶、外幣帳戶、貸款和這家銀行的信用卡。</li>
-     <li>點帳戶在「修改帳戶」填今天的餘額，也可以改它放在哪一組。</li>
-     <li>上面的「記一筆收入、支出或轉帳」可以記任何帳戶的收支，例如薪水入帳、現金付早餐、繳卡費、悠遊卡加值、台幣換美金。</li>
-    </ol>
-    <p><b>怎麼算，才不會重複</b></p>
-    <ul>
-     <li><b>刷卡消費：</b>算支出，這張卡的應繳增加。</li>
-     <li><b>用帳戶付（現金、悠遊卡、LINE Pay）：</b>算支出，帳戶減少。</li>
-     <li><b>收入：</b>帳戶增加，不算支出。</li>
-     <li><b>轉帳、換外幣：</b>一邊減一邊加，不算收入也不算支出。</li>
-     <li><b>繳卡費：</b>銀行減少、卡片應繳減少，不算支出，因為刷卡時已經算過。</li>
-     <li><b>用信用卡儲值：</b>錢包增加、卡片應繳增加，不算支出，之後用錢包付才算。</li>
-     <li><b>還貸款、學貸：</b>銀行減少、還欠減少，不算支出。</li>
-     <li><b>💟 代購：</b>分類選「💟 代購」會自動勾「不計入花費」，卡片回饋和應繳照算；代購收款記成收入「💟 代購收款」。首頁會另外列代購支出、收款和淨額。之前的紀錄可以在「記帳」按「批次標 💟」一次勾好幾筆。</li>
-     <li><b>不計入花費：</b>在一筆紀錄裡勾「不計入花費」，它就不算進月支出，但帳戶和卡片照樣加減，可以隨時改回來。</li>
-     <li><b>銀行轉帳通知：</b>轉出和轉入兩邊都收到通知、金額一樣、三小時內，就自動合成一筆轉帳。薪水入帳記成收入，ATM 提款記成轉到現金，信用卡費自動扣繳記成繳卡費。只收到一邊的放在「帳戶」最上面的「待確認」，選另一邊就好。</li>
-     <li><b>淨資產：</b>帳戶合計減掉信用卡還沒繳的和貸款，每一筆只算一次。</li>
-    </ul>
-    <p><b>手動記一筆</b></p>
-    <ol>
-     <li>按「記一筆」，填金額和商家，點一個分類。</li>
-     <li>刷卡的話選卡片和付款方式。出國、網購、CUBE 或 Richart 切的方案，在「海外、方案、日期、備註」裡設定。</li>
-     <li>按「儲存」。之後點那一筆就能改、作廢、移到下期或刪除。</li>
-    </ol>
-    <p><b>捷徑自動記的怎麼進來</b></p>
-    <ol>
-     <li>Apple Pay、銀行 App 通知、簡訊會被捷徑自動寫進 iCloud 雲碟「捷徑」資料夾的 記帳.txt，你不用做任何事。</li>
-     <li>想看帳時，按「匯入捷徑紀錄」，選「瀏覽」→ iCloud 雲碟 → 捷徑 → 記帳.txt。</li>
-     <li>同一個檔可以一直重複匯入，記過的不會重算，同一筆被好幾個通知記到也會合併。</li>
-    </ol>
-    <p><b>帳單出來後對帳</b></p>
-    <ol>
-     <li>到「信用卡」點那張卡，用 ‹ › 切到帳單那一期。</li>
-     <li>打開「帳單對帳」，選帳單截圖（一次最多 10 張）。</li>
-     <li>看結果：漏記的按「補記」，還沒入帳的按「移到下期」，授權驗證按「作廢」。</li>
-    </ol>
-    <p><b>這期已經刷的金額</b>：在卡片明細的「期初金額」填這期消費和回饋，就會算進應繳和剩餘額度。</p>
-   </div></details>
-   <input type="search" class="search" id="q" placeholder="搜尋商家、卡片、備註或分類" aria-label="搜尋">
-   <div class="row pickbar" id="pickBar"></div>
-   <div class="list" id="list"></div>
+ <div class="v-cards col">
+  <div id="cardsBody" class="col"></div>
+ </div>
+  <div class="v-best col">
+   <section class="tile"><form class="ed" id="bForm" onsubmit="return false">
+    <h2>這筆刷哪張最划算</h2>
+    <label>商家（選填）<input id="bMer" type="text" autocomplete="off" placeholder="例：蝦皮、WEVERSE、Klook"></label>
+    <div class="g2"><label>金額（台幣）<input id="bAmt" class="amt" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label>消費日期<input id="bDate" type="date"></label></div>
+    <div class="g2"><label>付款方式<select id="bPay"><option>實體卡</option><option>Apple Pay</option><option>LINE Pay</option><option>台新Pay</option><option>台新Pay+</option><option>全支付</option><option>街口支付</option><option>全盈+Pay</option><option>iPASS MONEY</option><option>台灣Pay</option></select></label>
+    <label>國家<select id="bCty"><option>台灣</option><option>日本</option><option>韓國</option><option>泰國</option><option>新加坡</option><option>美國</option><option>歐洲</option><option>中國</option><option>其他</option></select></label></div>
+    <label>通路<select id="bOn"><option value="0">實體店</option><option value="1">網購</option></select></label>
+   </form></section>
+   <div id="bOut" class="col"></div>
+  </div>
+ <div class="v-acct col"><div id="acctBody" class="col"></div></div>
+ <div class="v-more col">
+  <p class="grh">記錄</p>
+  <div class="grp">
+   <label class="mrow" for="file"><span>匯入捷徑紀錄</span><span class="go" aria-hidden="true">›</span></label>
    <details class="sec" id="pasteBox"><summary>貼上文字匯入</summary><div>
     <p>選不到檔案時，打開「檔案」App 裡的記帳.txt，全選複製後貼在這裡，貼上就會自動匯入。</p>
     <textarea id="pasteTxt" placeholder="ntf|2026-12-24T12:30:00+08:00|Richart Life|刷卡通知|您於全家消費NT$120"></textarea>
     <button class="btn inv sm" id="pasteGo">匯入這些文字</button>
    </div></details>
-   <details class="sec"><summary>測試通知或簡訊辨識</summary><div>
-    <p>貼一則銀行通知或簡訊，看看抓到的金額、商家和卡片對不對。抓錯的話，把內容（遮掉卡號）傳給 Claude 調整。</p>
-    <textarea id="smsTxt" placeholder="例：【國泰世華】您的CUBE卡於12/24 12:30在全家便利商店消費新臺幣120元"></textarea>
-    <div class="msg" id="smsOut"></div>
-   </div></details>
+  </div>
+  <p class="grh">捷徑</p>
+  <div class="grp">
    <details class="sec" id="cloudSec"><summary>雲端和捷徑直接寫入</summary><div id="cloudBox"><p class="meta">登入後會顯示。</p></div></details>
    <details class="sec"><summary>捷徑設定（iOS 27）</summary><div class="howto">
     <p>iOS 27 把自動化做進捷徑本身，畫面和舊版不一樣。下面的名稱來自 iOS 27.2 的繁中畫面報告，標「未確認」的我沒在實機看過，跟你的畫面不同就截圖給我。</p>
@@ -360,31 +435,87 @@ ntf|日期|App|標題|內文
 sms|日期|簡訊內容</pre>
     <p>日期請在捷徑裡設成 ISO 8601（含時間）。驗證碼、登入、活動之類的通知不會匯入。同一筆消費被好幾個來源記到時（例如 Apple Pay、LINE Pay 和銀行通知），會合併成一筆。</p>
    </div></details>
+   <details class="sec"><summary>測試通知或簡訊辨識</summary><div>
+    <p>貼一則銀行通知或簡訊，看看抓到的金額、商家和卡片對不對。抓錯的話，把內容（遮掉卡號）傳給 Claude 調整。</p>
+    <textarea id="smsTxt" placeholder="例：【國泰世華】您的CUBE卡於12/24 12:30在全家便利商店消費新臺幣120元"></textarea>
+    <div class="msg" id="smsOut"></div>
+   </div></details>
   </div>
-  <div class="v-cards col">
-   <div id="cardsBody" class="col"></div>
+  <p class="grh">設定</p>
+  <div class="grp">
+   <div id="moreBody"></div>
    <details class="sec"><summary>全部卡片資料</summary><div>
     <p>可以匯出或貼上整份卡片和規則 JSON。如果你在其他工具有完整的商家名單，可以照這個格式貼進來。</p>
     <div class="row"><button class="btn inv sm" id="allJson">打開 JSON</button><button class="btn gh sm" style="background:var(--bg)" id="chkAll">九張卡都查一次官網</button></div>
     <div id="allJsonBox" hidden><textarea class="json" id="allJsonT" spellcheck="false"></textarea><button class="btn inv sm" id="allJsonSave">儲存</button><p class="meta" id="allJsonM"></p></div>
    </div></details>
   </div>
-  <div class="v-best col">
-   <section class="tile"><form class="ed" id="bForm" onsubmit="return false">
-    <h2>這筆刷哪張最划算</h2>
-    <label>商家（選填）<input id="bMer" type="text" autocomplete="off" placeholder="例：蝦皮、WEVERSE、Klook"></label>
-    <div class="g2"><label>金額（台幣）<input id="bAmt" class="amt" type="text" inputmode="decimal" autocomplete="off"></label>
-    <label>消費日期<input id="bDate" type="date"></label></div>
-    <div class="g2"><label>付款方式<select id="bPay"><option>實體卡</option><option>Apple Pay</option><option>LINE Pay</option><option>台新Pay</option><option>台新Pay+</option><option>全支付</option><option>街口支付</option><option>全盈+Pay</option><option>iPASS MONEY</option><option>台灣Pay</option></select></label>
-    <label>國家<select id="bCty"><option>台灣</option><option>日本</option><option>韓國</option><option>泰國</option><option>新加坡</option><option>美國</option><option>歐洲</option><option>中國</option><option>其他</option></select></label></div>
-    <label>通路<select id="bOn"><option value="0">實體店</option><option value="1">網購</option></select></label>
-   </form></section>
-   <div id="bOut" class="col"></div>
+  <p class="grh">說明</p>
+  <div class="grp">
+   <details class="sec" id="help"><summary>使用說明</summary><div class="howto">
+    <p><b>下面的分頁</b></p>
+    <ul>
+     <li><b>記帳：</b>這個月花了多少、每天和各類別的花費、每一筆明細。</li>
+     <li><b>信用卡：</b>九張卡這期的應繳、回饋、剩餘額度和結帳倒數。點卡片看明細、點數、對帳和回饋規則。</li>
+     <li><b>刷哪張：</b>在「卡片」上面切換。付錢前輸入商家和金額，看哪張卡回饋最多、要不要切方案或換付款方式。國家會記住上次選的。</li>
+     <li><b>帳戶：</b>銀行、電子錢包、現金、悠遊卡、貸款的餘額，還有總資產和淨資產。</li>
+     <li><b>＋：</b>記一筆支出、收入或轉帳。</li>
+     <li><b>更多：</b>匯入、捷徑設定、匯率、卡片資料和這份說明。</li>
+    </ul>
+    <p><b>帳戶怎麼用</b></p>
+    <ol>
+     <li>「帳戶」分頁照銀行分組，點一組會展開主帳戶、子帳戶、外幣帳戶、貸款和這家銀行的信用卡。</li>
+     <li>點帳戶在「修改帳戶」填今天的餘額，也可以改它放在哪一組。</li>
+     <li>按下面的「＋」選收入、支出或轉帳，可以記任何帳戶的收支，例如薪水入帳、現金付早餐、繳卡費、悠遊卡加值、台幣換美金。</li>
+    </ol>
+    <p><b>怎麼算，才不會重複</b></p>
+    <ul>
+     <li><b>刷卡消費：</b>算支出，這張卡的應繳增加。</li>
+     <li><b>用帳戶付（現金、悠遊卡、LINE Pay）：</b>算支出，帳戶減少。</li>
+     <li><b>收入：</b>帳戶增加，不算支出。</li>
+     <li><b>轉帳、換外幣：</b>一邊減一邊加，不算收入也不算支出。</li>
+     <li><b>繳卡費：</b>銀行減少、卡片應繳減少，不算支出，因為刷卡時已經算過。</li>
+     <li><b>用信用卡儲值：</b>錢包增加、卡片應繳增加，不算支出，之後用錢包付才算。</li>
+     <li><b>還貸款、學貸：</b>銀行減少、還欠減少，不算支出。</li>
+     <li><b>💟 代購：</b>分類選「💟 代購」會自動勾「不計入花費」，卡片回饋和應繳照算；代購收款記成收入「💟 代購收款」。首頁會另外列代購支出、收款和淨額。之前的紀錄可以在「記帳」按「批次標 💟」一次勾好幾筆。</li>
+     <li><b>不計入花費：</b>在一筆紀錄裡勾「不計入花費」，它就不算進月支出，但帳戶和卡片照樣加減，可以隨時改回來。</li>
+     <li><b>銀行轉帳通知：</b>轉出和轉入兩邊都收到通知、金額一樣、三小時內，就自動合成一筆轉帳。薪水入帳記成收入，ATM 提款記成轉到現金，信用卡費自動扣繳記成繳卡費。只收到一邊的放在「帳戶」最上面的「待確認」，選另一邊就好。</li>
+     <li><b>淨資產：</b>帳戶合計減掉信用卡還沒繳的和貸款，每一筆只算一次。</li>
+    </ul>
+    <p><b>手動記一筆</b></p>
+    <ol>
+     <li>按下面的「＋」，填金額和商家，點一個分類。</li>
+     <li>刷卡的話選卡片和付款方式。出國、網購、CUBE 或 Richart 切的方案，在「海外、方案、日期、備註」裡設定。</li>
+     <li>按「儲存」。之後點那一筆就能改、作廢、移到下期或刪除。</li>
+    </ol>
+    <p><b>捷徑自動記的怎麼進來</b></p>
+    <ol>
+     <li>Apple Pay、銀行 App 通知、簡訊會被捷徑自動寫進 iCloud 雲碟「捷徑」資料夾的 記帳.txt，你不用做任何事。</li>
+     <li>想看帳時，到「更多」按「匯入捷徑紀錄」，選「瀏覽」→ iCloud 雲碟 → 捷徑 → 記帳.txt。</li>
+     <li>同一個檔可以一直重複匯入，記過的不會重算，同一筆被好幾個通知記到也會合併。</li>
+    </ol>
+    <p><b>帳單出來後對帳</b></p>
+    <ol>
+     <li>到「信用卡」點那張卡，用 ‹ › 切到帳單那一期。</li>
+     <li>打開「帳單對帳」，選帳單截圖（一次最多 10 張）。</li>
+     <li>看結果：漏記的按「補記」，還沒入帳的按「移到下期」，授權驗證按「作廢」。</li>
+    </ol>
+    <p><b>這期已經刷的金額</b>：在卡片明細的「期初金額」填這期消費和回饋，就會算進應繳和剩餘額度。</p>
+   </div></details>
   </div>
-  <div class="v-acct col"><div id="acctBody" class="col"></div></div>
-  <p class="status" id="status">正在載入你的紀錄…</p>
  </div>
+ <p class="status" id="status">正在載入你的紀錄…</p>
+ <input type="file" id="file" accept=".txt,text/plain">
 </div>
+<div class="msg" id="msg" role="status"></div>
+<div id="addSlot"></div>
+<nav class="tabbar" aria-label="切換畫面">
+ <button data-v="home" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>記帳</span></button>
+ <button data-v="cards" data-also="best" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg><span>卡片</span></button>
+ <button class="fab" id="addBtn" aria-label="記一筆"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+ <button data-v="acct" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l8-5 8 5M6 10v7M10 10v7M14 10v7M18 10v7M4 19.5h16"/></svg><span>帳戶</span></button>
+ <button data-v="more" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg><span>更多</span></button>
+</nav>
 <div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undo">復原</button></div>
 <script>window.ledgerWait=true;</script>
 <script>
@@ -629,20 +760,23 @@ function render(){
  const by={};list.forEach(e=>by[e.cat]=(by[e.cat]||0)+spendOf(e));
  const rows=Object.entries(by).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);const mx=rows.length?rows[0][1]:1;
  if(rows.length){$('topV').textContent=rows[0][0];$('topS').textContent=fmt(rows[0][1])+' · '+Math.round(rows[0][1]/Math.max(total,1)*100)+'%'}else{$('topV').textContent='—';$('topS').textContent='還沒有分類'}
- $('bars').innerHTML=rows.length?rows.map(([c,v])=>'<div class="bar"><span>'+esc(c)+'</span><span class="t"><i style="width:'+Math.max(3,v/mx*100)+'%"></i></span><b>'+esc(fmt(v))+'</b></div>').join(''):'<p class="none">記下第一筆後，這裡會列出各類別花了多少。</p>';
+ $('catMore').hidden=rows.length<=5;$('catMore').textContent=catAll?'收起':'看全部 '+rows.length+' 個分類';$('catsT').classList.toggle('all',catAll);
+ $('bars').innerHTML=rows.length?rows.map(([c,v])=>'<div class="bar"><span class="ci sm" data-k="'+catIx(c)+'" aria-hidden="true">'+(CATI[c]||'📦')+'</span><span>'+esc(c.replace('💟 ',''))+'</span><span class="t"><i style="width:'+Math.max(3,v/mx*100)+'%"></i></span><b>'+esc(fmt(v))+'</b></div>').join(''):'<p class="none">記下第一筆後，這裡會列出各類別花了多少。</p>';
  {const dO=all.filter(e=>e.cat===DG).reduce((s,e)=>s+spendOf(e),0);const a0=new Date(Y,M,1).getTime(),b0=new Date(Y,M+1,1).getTime();let dI=0;for(const e of entries.values())if(!e.del&&!e.void&&e.kind==='income'&&e.cat===DGIN&&e.t>=a0&&e.t<b0)dI+=twd(e);
   const el=$('dgT');if(el){el.hidden=!(dO||dI);if(dO||dI)el.innerHTML='<h2>'+DG+' '+(M+1)+' 月</h2><div class="g2 nw"><div><p class="lab">代購支出</p><p class="v2">'+esc(fmt(dO))+'</p></div><div><p class="lab">代購收款</p><p class="v2">'+esc(fmt(dI))+'</p></div></div><p class="meta">'+(dI-dO>=0?'淨收 ':'淨支出 ')+esc(fmt(Math.abs(dI-dO)))+'。代購預設不計入個人花費和收入，帳戶和卡片照樣加減。</p>'}}
- if(view==='cards')renderCards();if(view==='acct')renderAcct();
+ if(view==='cards')renderCards();if(view==='acct')renderAcct();if(view==='more'&&!document.activeElement?.closest?.('#moreBody'))renderMore();
  if(editing&&editing!=='new'){dirty=true;return}
  renderList(monthList());pickBar();
 }
+const CATI={'餐飲':'🍜','交通':'🚇','購物':'🛍️','生活':'🧺','娛樂':'🎤','訂閱':'🔁','旅遊':'✈️','醫療':'💊','繳費':'🧾','💟 代購':'💟','其他':'📦'};
+const catIx=c=>{const i=CATS.indexOf(c);return i<0?CATS.length-1:i};
 function amtText(e){return e.cur==='TWD'?fmt2(e.amt):(fmtA(e.amt,e.cur))}
 function rowHTML(e,extra){
  const d=new Date(e.t);const c=cardById(e.cid);
  const ac=!c&&e.acct?accts.find(a=>a.id===e.acct):null;
- const meta=[c?esc(c.short||c.name):(ac?esc(ac.name):''),esc(e.pay||SRC[e.src]||''),e.plan?esc(e.plan):'',e.shift?'移到下期':'',e.noCount?'不計入花費':'',e.l4miss&&!e.cid?'末四碼 '+esc(e.l4miss)+' 待確認是哪張卡':'',e.note?esc(e.note):''].filter(Boolean).join(' · ');
+ const meta=[pad(d.getHours())+':'+pad(d.getMinutes()),c?esc(c.short||c.name):(ac?esc(ac.name):''),esc(e.pay||SRC[e.src]||''),e.plan?esc(e.plan):'',e.shift?'移到下期':'',e.noCount?'不計入花費':'',e.l4miss&&!e.cid?'末四碼 '+esc(e.l4miss)+' 待確認是哪張卡':'',e.note?esc(e.note):''].filter(Boolean).join(' · ');
  const f=feeOf(e);
- return '<div data-wrap="'+esc(e.id)+'"><button class="it'+(e.void?' void':'')+(pick&&pick.has(e.id)?' picked':'')+'" data-id="'+esc(e.id)+'"'+(pick?' aria-pressed="'+pick.has(e.id)+'"':'')+'><span class="tm">'+pad(d.getHours())+':'+pad(d.getMinutes())+'</span><span><span class="mc" style="display:block">'+esc(e.merchant||'（沒有商家名稱）')+'</span><span class="mt" style="display:block"><b>'+esc(e.void?'已作廢':e.cat)+'</b>'+(meta?' · '+meta:'')+'</span>'+(extra||'')+'</span><span class="am'+(e.amt<0||e.void?' neg':'')+'">'+esc(amtText(e))+(e.cur!=='TWD'?'<small>≈ '+esc(fmt(twd(e)))+'</small>':'')+'</span></button>'+(f?'<div class="fee"><span>海外手續費 1.5%</span><span>'+esc(fmt(f))+'</span></div>':'')+'</div>';
+ return '<div data-wrap="'+esc(e.id)+'"><button class="it'+(e.void?' void':'')+(pick&&pick.has(e.id)?' picked':'')+'" data-id="'+esc(e.id)+'"'+(pick?' aria-pressed="'+pick.has(e.id)+'"':'')+'><span class="ci" data-k="'+catIx(e.cat)+'" aria-hidden="true">'+(CATI[e.cat]||'📦')+'</span><span><span class="mc" style="display:block">'+esc(e.merchant||'（沒有商家名稱）')+'</span><span class="mt" style="display:block"><b>'+esc(e.void?'已作廢':e.cat)+'</b>'+(meta?' · '+meta:'')+'</span>'+(extra||'')+'</span><span class="am'+(e.amt<0||e.void?' neg':'')+'">'+esc(amtText(e))+(e.cur!=='TWD'?'<small>≈ '+esc(fmt(twd(e)))+'</small>':'')+'</span></button>'+(f?'<div class="fee"><span>海外手續費 1.5%</span><span>'+esc(fmt(f))+'</span></div>':'')+'</div>';
 }
 function renderList(list){
  const q=$('q').value.trim().toLowerCase();
@@ -687,7 +821,7 @@ function planOpts(c,sel){return opt('',sel,'沒切到（一般回饋）')+((c&&c
 let ncAuto=false;
 function setCat(c,focus){const nb=$('fNo');if(nb&&!nb.dataset.touched){if(c===DG&&!nb.checked){nb.checked=true;ncAuto=true}else if(c!==DG&&ncAuto){nb.checked=false;ncAuto=false}}selCat=c;document.querySelectorAll('#edForm .chip').forEach(b=>{const on=b.dataset.cat===c;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()})}
 function closeEditor(){
- const f=$('edForm');if(f)f.remove();const was=editing;editing=null;$('addSlot').innerHTML='';$('addSlot').className='';
+ const f=$('edForm');if(f)f.remove();const was=editing;editing=null;$('addSlot').innerHTML='';$('addSlot').className='';document.body.classList.remove('sheeted');
  dirty=false;renderList(monthList());if(view==='cards')renderCards();
  if(was&&was!=='new'){const b=document.querySelector('.it[data-id="'+CSS.escape(was)+'"]');if(b)b.focus({preventScroll:true})}
 }
@@ -737,7 +871,7 @@ function openEditor(id,hostEl){
  };
  upd();
  $('fAmt').focus({preventScroll:true});
- host.scrollIntoView({block:'nearest',behavior:'smooth'});
+ if(!host.closest('#addSlot')&&host.scrollIntoView)host.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 let lastDel=null;
 async function remove(id){
@@ -747,7 +881,7 @@ async function remove(id){
  try{await db.doc('entries/'+id).set(ne)}catch(err){say('刪除失敗：'+(err&&err.message||err))}
 }
 $('undo').onclick=async()=>{if(!lastDel)return;const{id,e}=lastDel;lastDel=null;$('toast').hidden=true;const ne={...e,del:false};entries.set(id,ne);render();try{await db.doc('entries/'+id).set(ne)}catch(err){say('復原失敗')}};
-function say(s){$('msg').textContent=s}
+function say(s){const m=$('msg');m.textContent=s;clearTimeout(say.t);if(s)say.t=setTimeout(()=>{if(m.textContent===s)m.textContent=''},8000)}
 
 /* ---------- bank transfer notifications ---------- */
 const MV_SPEND=/刷卡|信用卡.{0,6}(?:消費|交易)|消費(?:通知|成功|提醒|明細)|授權|金融卡消費|簽帳/;
@@ -1010,19 +1144,35 @@ async function saveCards(list){cards=list;statCache.clear();render();try{await d
 async function savePoints(){statCache.clear();render();try{await db.doc('meta/points').set({map:points})}catch(err){say('點數存檔失敗')}}
 
 /* ---------- views & events ---------- */
+const VT={home:'記帳',cards:'卡片',best:'卡片',acct:'帳戶',more:'更多'};
 function setView(v){
- view=v;document.body.dataset.view=v;
- document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
- if(v==='cards')renderCards();if(v==='best')renderBest();if(v==='acct')renderAcct();
+ view=v;document.body.dataset.view=v;$('vTitle').textContent=VT[v]||'記帳';
+ document.querySelectorAll('.tabbar [data-v],.cseg [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v||b.dataset.also===v));
+ if(editing==='new')closeEditor();
+ if(v==='cards')renderCards();if(v==='best')renderBest();if(v==='acct')renderAcct();if(v==='more')renderMore();window.scrollTo(0,0);
  const h=v==='home'?'':'#'+v;if(location.hash!==h)history.replaceState(null,'',h||location.pathname+location.search);
 }
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);setView(['cards','best','acct'].includes(v)?v:'home')});
+document.querySelectorAll('.tabbar [data-v],.cseg [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);setView(['cards','best','acct','more'].includes(v)?v:'home')});
+$('qBtn').onclick=()=>{const q=$('q');q.hidden=!q.hidden;$('qBtn').setAttribute('aria-expanded',!q.hidden);if(!q.hidden)q.focus();else if(q.value){q.value='';renderList(monthList())}};
+let addMode='out';
+function openAdd(m){
+ if(!db){say('資料還沒連上，暫時不能記帳。');return}
+ if(editing)closeEditor();addMode=m||'out';const s=$('addSlot');s.className='sheet';
+ s.innerHTML='<div class="shd"><div class="seg aseg" role="radiogroup" aria-label="記哪一種">'+[['out','支出'],['in','收入'],['xfer','轉帳']].map(([k,v])=>'<button type="button" role="radio" aria-checked="'+(addMode===k)+'" data-amode="'+k+'">'+v+'</button>').join('')+'</div><button type="button" class="circ" id="shClose" aria-label="關閉"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="shBody"></div>';
+ document.body.classList.add('sheeted');
+ if(addMode==='out')openEditor(null,$('shBody'));else{editing='new';rmode=addMode;renderRec()}
+ const fa=$(addMode==='out'?'fAmt':'rAmt');if(fa)fa.focus({preventScroll:true});
+}
+$('addSlot').addEventListener('click',ev=>{const t=ev.target;const am=t.closest('[data-amode]');if(am){openAdd(am.dataset.amode);return}if(t.closest('#shClose'))closeEditor()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&editing==='new'){closeEditor();$('addBtn').focus()}});
+document.addEventListener('pointerdown',ev=>{if(editing==='new'&&$('addSlot').className==='sheet'&&!ev.target.closest('#addSlot,#addBtn,#msg,.toast'))closeEditor()});
 $('prev').onclick=()=>{M--;if(M<0){M=11;Y--}if(editing)closeEditor();render()};
 $('next').onclick=()=>{M++;if(M>11){M=0;Y++}if(editing)closeEditor();render()};
-$('addBtn').onclick=()=>{if(editing==='new'){closeEditor();return}openEditor(null)};
+$('addBtn').onclick=()=>{if(editing==='new'){closeEditor();return}openAdd()};
 $('q').oninput=()=>{if(!editing||editing==='new')renderList(monthList())};
-let pick=null;
+let pick=null,catAll=false;
+$('catMore').onclick=()=>{catAll=!catAll;render()};
 function pickBar(){const b=$('pickBar');if(!b)return;
  b.innerHTML=pick?'<span class="meta">已選 '+pick.size+' 筆</span><button class="btn inv sm" type="button" id="pkOn"'+(pick.size?'':' disabled')+'>標成 '+DG+'</button><button class="btn gh sm" type="button" id="pkOff"'+(pick.size?'':' disabled')+' style="background:var(--tile)">移出代購</button><button class="btn gh sm" type="button" id="pkEnd" style="background:var(--tile)">完成</button>'
   :'<button class="btn gh sm" type="button" id="pkStart" style="background:var(--tile)">批次標 '+DG+'</button>'}
@@ -1158,9 +1308,9 @@ function monthFlow(){
  for(const e of entries.values()){if(e.del||e.void||e.t<a||e.t>=b||e.opening||e.noCount)continue;if(isInc(e))inc+=twd(e);else if(!e.kind)out+=spendOf(e)}
  return {inc,out};
 }
-function recForm(){
+function recForm(noSeg){
  const dt=dstr(Date.now());const seg=[['out','支出'],['in','收入'],['xfer','轉帳']].map(([k,v])=>'<button type="button" role="radio" aria-checked="'+(rmode===k)+'" data-rmode="'+k+'">'+v+'</button>').join('');
- let f='<div class="seg rseg" role="radiogroup" aria-label="記哪一種">'+seg+'</div><form class="ed" id="rForm">';
+ let f=(noSeg?'':'<div class="seg rseg" role="radiogroup" aria-label="記哪一種">'+seg+'</div>')+'<form class="ed" id="rForm">';
  if(rmode==='out')f+='<label>從哪裡付<select id="rFrom">'+acctOpts('',true,false)+'</select></label>'
   +'<div class="g2"><label>金額<input id="rAmt" class="amt" type="text" inputmode="decimal" autocomplete="off" required></label><label>分類<select id="rCat">'+CATS.map(c=>opt(c,'其他')).join('')+'</select></label></div>'
   +'<label>商家或用途<input id="rMer" type="text" autocomplete="off" placeholder="例：早餐、加油"></label>';
@@ -1204,7 +1354,6 @@ function renderAcct(){
   return '<form class="ed pend" data-pend="'+esc(id)+'"><p class="pt"><b>'+(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</b> '+esc(a?a.name:(e.bank||'不知道哪個帳戶'))+' '+(e.dir==='out'?'轉出':'轉入')+' '+esc(fmtC(e.amt,e.cur))+'</p><p class="meta">'+esc(e.text||'')+'</p>'
    +(a?'':'<label>這是我的哪個帳戶<select name="own"><option value="">選一個</option>'+acctOpts('',false,false)+'</select></label>')
    +'<label>'+(e.dir==='out'?'轉去哪裡':'從哪裡來')+'<select name="v">'+opts+'</select></label><div class="row"><button class="btn inv sm" type="submit">確定</button></div></form>'}).join('')+'</section>';
- if(accts.length)h+='<section class="tile rec"><h2 class="h2">記一筆收入、支出或轉帳</h2>'+recForm()+'</section>';
  if(!accts.length)h+='<section class="tile"><p class="none">還沒有帳戶。打開下面的「新增帳戶」，加銀行、電子錢包、現金、悠遊卡、其他資產或貸款，填現在的餘額就好。</p></section>';
  const gs=allGroups();
  if(gs.length>1)h+='<div class="row ordr"><button class="btn gh sm" type="button" id="aOrder" style="background:var(--tile)">'+(ordering?'完成排序':'調整順序')+'</button></div>';
@@ -1220,15 +1369,21 @@ function renderAcct(){
    return '<button class="subrow" data-aopen="'+esc(a.id)+'" aria-expanded="'+ao+'"><span>'+esc(subName(a))+(acur(a)!=='TWD'?' <small>'+esc(acur(a))+'</small>':'')+(a.type==='loan'?' <small>還欠</small>':'')+'</span><span class="mono">'+(bl?'還沒填':esc(fmtC(b,acur(a))))+(acur(a)!=='TWD'&&!bl?'<small> ≈ NT$ '+esc(fmt(b*rateOf(acur(a))))+'</small>':'')+'</span></button>'+(ao?acctDetail(a):'')}).join('')
    +G.cards.map(c=>'<button class="subrow" data-cgo="'+esc(c.id)+'"><span>'+esc(c.short||c.name)+' <small>信用卡還沒繳</small></span><span class="mono">'+esc(fmt(cardOwed(c)))+'</span></button>').join('')+'</div>';
   h+='</section>'}
- const fxc=[...new Set(['USD','JPY',...accts.map(acur).filter(c=>c!=='TWD')])];
- h+='<details class="sec" id="fxBox"'+(secOpen.has('fx')?' open':'')+'><summary>匯率（外幣帳戶和海外消費都用這組）</summary><div><form class="ed" id="fxForm"><div class="g2">'+fxc.map(c=>'<label>1 '+esc(c)+' = 台幣<input name="'+esc(c)+'" inputmode="decimal" autocomplete="off" value="'+esc(rates[c]??'')+'"></label>').join('')+'</div>'
-  +'<p class="meta">'+(ratesAt?esc(ratesAt)+' 設定':'還在用預設估計值，請改成銀行牌告或查今天的匯率')+'</p>'
-  +'<div class="row"><button class="btn inv sm" type="submit">儲存匯率</button><button class="btn gh sm" type="button" id="fxFetch" style="background:var(--bg)">上網查今天的匯率</button></div><div id="fxOut"></div></form></div></details>';
  h+='<details class="sec" id="newAcctBox"'+(secOpen.has('newacct')||!accts.length?' open':'')+'><summary>新增帳戶</summary><div>'+acctForm(null)+'</div></details>';
  body.innerHTML=h;
+}
+function fxHTML(){
+ const fxc=[...new Set(['USD','JPY',...accts.map(acur).filter(c=>c!=='TWD')])];
+ return '<details class="sec" id="fxBox"'+(secOpen.has('fx')?' open':'')+'><summary>匯率（外幣帳戶和海外消費都用這組）</summary><div><form class="ed" id="fxForm"><div class="g2">'+fxc.map(c=>'<label>1 '+esc(c)+' = 台幣<input name="'+esc(c)+'" inputmode="decimal" autocomplete="off" value="'+esc(rates[c]??'')+'"></label>').join('')+'</div>'
+  +'<p class="meta">'+(ratesAt?esc(ratesAt)+' 設定':'還在用預設估計值，請改成銀行牌告或查今天的匯率')+'</p>'
+  +'<div class="row"><button class="btn inv sm" type="submit">儲存匯率</button><button class="btn gh sm" type="button" id="fxFetch" style="background:var(--bg)">上網查今天的匯率</button></div><div id="fxOut"></div></form></div></details>';
+}
+function renderMore(){const b=$('moreBody');if(b)b.innerHTML=fxHTML()}
+function bindRec(){
  for(const id of ['rFrom','rTo'])if($(id))$(id).onchange=recHint;recHint();
  if($('rCat')&&$('rNo')){$('rNo').onchange=()=>{$('rNo').dataset.touched=1};$('rCat').onchange=()=>{if(!$('rNo').dataset.touched)$('rNo').checked=$('rCat').value===DG||$('rCat').value===DGIN}}
 }
+function renderRec(){const b=$('shBody');if(!b)return;b.innerHTML=recForm(true);bindRec()}
 function acctForm(a){
  const x=a||{name:'',type:'bank',open:'',openDate:dstr(Date.now()),alias:'',group:''};
  const glist=[...new Set(accts.map(grpOf))];
@@ -1267,11 +1422,11 @@ async function fetchRates(){
 }
 async function saveAccts(){statCache.clear();render();try{await db.doc('meta/accounts').set({list:accts,gorder:acctGorder})}catch(err){say('帳戶存檔失敗：'+(err&&err.message||err))}}
 function flatGroups(gs){return gs.flatMap(([,l])=>l)}
-$('acctBody').addEventListener('click',async ev=>{
+const acctClick=async ev=>{
  const t=ev.target;
  if(t.id==='fxFetch'){fetchRates();return}
  if(t.id==='aOrder'){ordering=!ordering;openAcct=null;renderAcct();return}
- const rm=t.closest('[data-rmode]');if(rm){rmode=rm.dataset.rmode;renderAcct();const b=document.querySelector('[data-rmode="'+rmode+'"]');if(b)b.focus();return}
+ const rm=t.closest('[data-rmode]');if(rm){rmode=rm.dataset.rmode;if($('shBody'))renderRec();else renderAcct();const b=document.querySelector('[data-rmode="'+rmode+'"]');if(b)b.focus();return}
  const gm=t.closest('[data-gmv]');if(gm){const [g,dd]=gm.dataset.gmv.split('|');const names=allGroups().map(x=>x.g);const i=names.indexOf(g),j=i+(+dd);if(i<0||j<0||j>=names.length)return;[names[i],names[j]]=[names[j],names[i]];acctGorder=names;await saveAccts();const b=document.querySelector('[data-gmv="'+CSS.escape(g+'|'+dd)+'"]:not([disabled])')||document.querySelector('[data-gmv^="'+CSS.escape(g)+'|"]:not([disabled])');if(b)b.focus();return}
  const cg=t.closest('[data-cgo]');if(cg){openCard=cg.dataset.cgo;setView('cards');const el=document.querySelector('[data-card="'+CSS.escape(cg.dataset.cgo)+'"]');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});return}
  const mv=t.closest('[data-amv]');if(mv){const [id,dd]=mv.dataset.amv.split('|');const gs=acctGroups();const gi=gs.findIndex(x=>x[1].some(a=>a.id===id));if(gi<0)return;const l=[...gs[gi][1]];const i=l.findIndex(a=>a.id===id),j=i+(+dd);if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];gs[gi]=[gs[gi][0],l];accts=flatGroups(gs);await saveAccts();const b=document.querySelector('[data-amv="'+CSS.escape(id+'|'+dd)+'"]:not([disabled])')||document.querySelector('[data-amv^="'+CSS.escape(id)+'|"]:not([disabled])');if(b)b.focus();return}
@@ -1281,11 +1436,13 @@ $('acctBody').addEventListener('click',async ev=>{
  const go=t.closest('[data-gopen]');if(go){const g=go.dataset.gopen;if(openGroups.has(g)||accts.some(a=>a.id===openAcct&&grpOf(a)===g)){openGroups.delete(g);if(accts.some(a=>a.id===openAcct&&grpOf(a)===g))openAcct=null}else openGroups.add(g);renderAcct();return}
  const o=t.closest('[data-aopen]');if(o){openAcct=openAcct===o.dataset.aopen?null:o.dataset.aopen;const a=acctById(o.dataset.aopen);if(a)openGroups.add(grpOf(a));renderAcct();return}
  const dl=t.closest('[data-adel]');if(dl){if(!dl.dataset.sure){dl.dataset.sure=1;dl.textContent='確定刪除？';return}accts=accts.filter(a=>a.id!==dl.dataset.adel);openAcct=null;await saveAccts();say('帳戶已刪除，之前記的消費還在。');return}
-});
-$('acctBody').addEventListener('toggle',ev=>{const d=ev.target;if(d.id==='fxBox')d.open?secOpen.add('fx'):secOpen.delete('fx');if(d.id==='newAcctBox')d.open?secOpen.add('newacct'):secOpen.delete('newacct')},true);
+};
+for(const el of ['acctBody','moreBody','addSlot'])$(el).addEventListener('click',acctClick);
+const acctToggle=ev=>{const d=ev.target;if(d.id==='fxBox')d.open?secOpen.add('fx'):secOpen.delete('fx');if(d.id==='newAcctBox')d.open?secOpen.add('newacct'):secOpen.delete('newacct')};
+for(const el of ['acctBody','moreBody'])$(el).addEventListener('toggle',acctToggle,true);
 $('acctBody').addEventListener('change',ev=>{const f=ev.target.closest('form.af');if(f&&ev.target.name==='type'){const l=f.elements.open.closest('label');l.firstChild.textContent=ev.target.value==='loan'?'那天還欠':'那天的餘額'}});
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-$('acctBody').addEventListener('submit',async ev=>{
+const acctSubmit=async ev=>{
  ev.preventDefault();const f=ev.target;
  if(!db){say('資料還沒連上。');return}
  if(f.id==='rForm'){
@@ -1306,7 +1463,7 @@ $('acctBody').addEventListener('submit',async ev=>{
    if(to.startsWith('c:')&&!fr.startsWith('c:')&&$('rPaid').checked){const c=cardById(to.slice(2));if(c){const g=c.group||c.id;const pk=keyAdd(curKey(c),-1);paid={...paid,[g]:{...(paid[g]||{}),[pk]:true}};extra=paid;msg+='上期帳單已勾成已繳。'}}}
   if(rmode!=='xfer'&&$('rNo')&&$('rNo').checked)ne.noCount=true;
   entries.set(id,ne);render();
-  try{await db.doc('entries/'+id).set(ne);if(extraE)await db.doc('entries/'+extraE[0]).set(extraE[1]);if(extra)await db.doc('meta/paid').set({map:extra});say(msg)}catch(err){say('存檔失敗：'+(err&&err.message||err))}
+  try{await db.doc('entries/'+id).set(ne);if(extraE)await db.doc('entries/'+extraE[0]).set(extraE[1]);if(extra)await db.doc('meta/paid').set({map:extra});say(msg);if(f.closest('#addSlot'))closeEditor()}catch(err){say('存檔失敗：'+(err&&err.message||err))}
   return;
  }
  if(f.dataset.pend){const pid=f.dataset.pend;const p=entries.get(pid);if(!p)return;const own=p.acct||(f.elements.own&&f.elements.own.value)||'';const v=f.elements.v.value;if(!v){f.elements.v.focus();say('先選這筆轉去哪裡或從哪裡來。');return}
@@ -1337,7 +1494,8 @@ $('acctBody').addEventListener('submit',async ev=>{
   else{const na={id:'a'+Date.now().toString(36),...x};const g=grpOf(na);const li=accts.map(grpOf).lastIndexOf(g);const l=[...accts];if(li>=0)l.splice(li+1,0,na);else l.push(na);accts=l;secOpen.delete('newacct')}
   await saveAccts();say(id?'帳戶已更新。':'已新增「'+name+'」。');
  }
-});
+};
+for(const el of ['acctBody','moreBody','addSlot'])$(el).addEventListener('submit',acctSubmit);
 /* ---------- backup restore & checks ---------- */
 function ledgerCheck(exp){
  statCache.clear();const live=[...entries.values()].filter(e=>!e.del);
@@ -1364,7 +1522,7 @@ async function restoreBackup(obj){
 }
 window.ledgerApi={importText:t=>importText(t),restore:restoreBackup,check:ledgerCheck,isReady:()=>ready,say:t=>say(t)};
 /* ---------- boot ---------- */
-setView(['cards','best','acct'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
+setView(['cards','best','acct','more'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
 render();
 (async()=>{
  const timer=setTimeout(()=>{if(!ready)$('status').textContent='紀錄還沒載入。請確認已登入 claude.ai，再重新打開這頁。'},10000);
@@ -1375,7 +1533,7 @@ render();
  db.collection('entries').onSnapshot(snap=>{
   clearTimeout(timer);
   entries.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat&&CMAP[x.cat])x.cat=CMAP[x.cat];entries.set(d.id,x)});
-  ready=true;$('status').textContent='資料存在你的 claude.ai 帳號裡，手機和電腦打開都是同一份。';render();
+  ready=true;document.body.dataset.ready='1';$('status').textContent='資料存在你的 claude.ai 帳號裡，手機和電腦打開都是同一份。';render();
  },err=>{clearTimeout(timer);$('status').textContent='讀取紀錄失敗：'+(err&&err.message||err)});
  db.doc('meta/merchants').onSnapshot(s=>{if(s.exists)merch={...(s.data().map||{})};if(!(s.metadata&&s.metadata.fromCache))merchReady=true},()=>{});
  db.doc('meta/cards').onSnapshot(s=>{if(s.exists)cards=JSON.parse(JSON.stringify(s.data().list||[]));if(s.exists||!(s.metadata&&s.metadata.fromCache))cardsReady=true;render();if(view==='best')renderBest()},()=>{cardsReady=true;render()});
