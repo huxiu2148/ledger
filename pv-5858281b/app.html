@@ -388,6 +388,9 @@ button.mrow{width:100%;border:0;border-top:1px solid var(--line);font:inherit;fo
 .best.pick1 .v3{font-size:34px;font-weight:600;overflow:visible}
 .best.pick1 .v3 small{font-size:15px}
 .best .swn{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px}
+.g2>*{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
 
 #fbGate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px 16px 48px}#fbGate .tile{max-width:560px;margin:0 auto;display:grid;gap:14px}#fbGate .json{min-height:140px}#fbGate ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}#cloudBox{display:grid;gap:10px}#cloudBox .json{min-height:64px}
 .app{padding-top:calc(4px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(120px + env(safe-area-inset-bottom))}#fbGate{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(48px + env(safe-area-inset-bottom))}
@@ -1109,7 +1112,7 @@ async function importText(txt){
 async function fixL4(){for(const [id,e] of [...entries]){if(e.del||!e.l4miss||e.cid)continue;const c=cards.find(c=>[...(c.last4||[]),...(c.dpan||[])].includes(e.l4miss));if(c){const ne={...e,cid:c.id};delete ne.l4miss;delete ne.acct;entries.set(id,ne);try{await db.doc('entries/'+id).set(ne)}catch(_){}}}render()}
 function cardPickHTML(){
  const l=[...entries].filter(([,e])=>!e.del&&(e.l4miss||e.askCard)&&!e.cid&&!e.kind).sort((a,b)=>b[1].t-a[1].t);if(!l.length)return '';
- return '<section class="tile pendT"><h2 class="h2">哪張卡刷的？'+l.length+' 筆</h2><p class="meta">通知裡的末四碼還沒對到卡片，選一下就好，勾「記住」以後同一組號碼會自動對。</p>'+l.map(([id,e])=>{const d=new Date(e.t);
+ return '<section class="tile pendT"><h2 class="h2">哪張卡刷的？'+l.length+' 筆</h2><p class="meta">'+(l.some(([,e])=>e.l4miss)?'通知裡的末四碼還沒對到卡片，選一下就好，勾「記住」以後同一組號碼會自動對。':'看不出是哪張卡刷的，選一下就好。')+'</p>'+l.map(([id,e])=>{const d=new Date(e.t);
   return '<form class="ed pend cpick" data-cpick="'+esc(id)+'"><p class="pt"><b>'+(d.getMonth()+1)+'/'+d.getDate()+'</b> '+esc(e.merchant||'（沒有商家名稱）')+' '+esc(amtText(e))+(e.l4miss?' · 末四碼 '+esc(e.l4miss):' · 帳單看不出是哪張')+(e.pay?' · '+esc(e.pay):'')+'</p>'
   +'<label>哪張卡<select name="c"><option value="">選一張</option>'+(e.askCard&&!e.l4miss?cards.filter(c=>e.askCard.includes(c.id)):cards).map(c=>opt(c.id,'',c.name)).join('')+'</select></label>'+(e.l4miss?'<label class="chk"><input type="checkbox" name="keep" checked> 記住 '+esc(e.l4miss)+' 是這張卡'+(e.pay==='Apple Pay'?'的 Apple Pay 號碼':'')+'</label>':'')+'<div class="row"><button class="btn inv sm">確定</button></div></form>'}).join('')+'</section>';
 }
