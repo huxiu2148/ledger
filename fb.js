@@ -71,12 +71,12 @@ function renderCloud(user,tok){
  box.innerHTML='<p>登入中：'+esc(user.displayName||'你的 Google 帳號')+'</p>'
   +'<p class="lab">捷徑用的網址</p><textarea id="cbUrl" class="json" readonly>'+esc(url)+'</textarea>'+copyBtn('cbUrl','複製網址')
   +(tok?'<p class="lab">捷徑用的金鑰（k）</p><textarea id="cbTok" class="json" readonly>'+esc(tok)+'</textarea>'+copyBtn('cbTok','複製金鑰')+'<p class="meta">金鑰只能新增紀錄，不能讀也不能刪。還是不要把捷徑分享給別人。</p>':'<p class="meta">這台裝置沒有金鑰，請在當初設定規則的那支手機打開這頁。</p>')
-  +'<p class="lab">從 claude.ai 搬資料</p><label class="btn inv sm" for="cbFile">選備份檔</label><input type="file" id="cbFile" accept=".json,application/json" hidden><div id="cbOut" class="msg"></div>'
+  +'<p class="lab">匯入備份或紀錄檔</p><label class="btn inv sm" for="cbFile">選檔案</label><input type="file" id="cbFile" accept=".json,application/json" hidden><div id="cbOut" class="msg"></div>'
   +'<div class="row"><button class="btn gh sm" id="fbOut" style="background:var(--bg)">登出</button></div>';
  $('cbFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const out=$('cbOut');
-  try{const obj=JSON.parse(await f.text());if(!confirm('要把備份裡的 '+Object.keys(obj.docs||{}).length+' 份資料寫進來嗎？同名的會被蓋過。'))return;
+  try{const obj=JSON.parse(await f.text());const isAdd=obj.kind==='ledger-add';if(!confirm(isAdd?'要加入 '+(obj.accounts||[]).length+' 個帳戶和 '+Object.keys(obj.entries||{}).length+' 筆紀錄嗎？現在的資料不會被蓋掉。':'要把備份裡的 '+Object.keys(obj.docs||{}).length+' 份資料寫進來嗎？同名的會被蓋過。'))return;
    out.textContent='搬資料中…';const r=await window.ledgerApi.restore(obj);const c=r.check;
-   out.textContent='寫入 '+r.n+' 份。'+(c.bad?(c.bad.length?'有數字對不上：'+c.bad.join('、'):'核對過了：筆數、總金額和各卡本期應繳都和備份一樣。'):'');
+   out.textContent=isAdd?'加入 '+r.accounts+' 個帳戶、'+r.entries+' 筆紀錄'+(r.skipped?'，'+r.skipped+' 個帳戶已經有了沒重加':'')+'。':'寫入 '+r.n+' 份。'+(c&&c.bad?(c.bad.length?'有數字對不上：'+c.bad.join('、'):'核對過了：筆數、總金額和各卡本期應繳都和備份一樣。'):'');
   }catch(e){out.textContent='搬資料失敗：'+(e.message||e)}finally{ev.target.value=''}};
 }
 document.addEventListener('click',ev=>{const t=ev.target;if(t.id==='fbLogin')login(false);if(t.id==='fbLoginR')login(true);if(t.id==='fbRecheck')location.reload();if(t.id==='fbOut')signOut(auth).then(()=>location.reload())});
