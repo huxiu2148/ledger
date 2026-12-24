@@ -258,8 +258,8 @@ body:not([data-view=more]) .v-more,body:not([data-view=cards]):not([data-view=be
 .ci[data-k="2"]{--ct:light-dark(hsl(330 70% 93%),hsl(330 26% 24%))}.ci[data-k="3"]{--ct:light-dark(hsl(140 50% 90%),hsl(140 22% 22%))}
 .ci[data-k="4"]{--ct:light-dark(hsl(270 60% 93%),hsl(270 24% 25%))}.ci[data-k="5"]{--ct:light-dark(hsl(232 60% 93%),hsl(232 24% 26%))}
 .ci[data-k="6"]{--ct:light-dark(hsl(185 55% 89%),hsl(185 26% 21%))}.ci[data-k="7"]{--ct:light-dark(hsl(2 75% 93%),hsl(2 28% 24%))}
-.ci[data-k="8"]{--ct:light-dark(hsl(46 85% 88%),hsl(46 30% 21%))}.ci[data-k="9"]{--ct:light-dark(hsl(340 80% 93%),hsl(340 30% 25%))}
-.ci[data-k="10"]{--ct:var(--fld)}
+.ci[data-k="8"]{--ct:light-dark(hsl(46 85% 88%),hsl(46 30% 21%))}.ci[data-k="9"]{--ct:light-dark(hsl(25 60% 91%),hsl(25 24% 24%))}
+.ci[data-k="10"]{--ct:light-dark(hsl(340 80% 93%),hsl(340 30% 25%))}.ci[data-k="11"]{--ct:light-dark(hsl(350 75% 93%),hsl(350 28% 25%))}.ci[data-k="12"]{--ct:var(--fld)}
 /* list */
 .lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px 0;min-height:52px}
 .pickbar{margin:0;justify-content:flex-end}
@@ -381,6 +381,7 @@ body[data-ready][data-view=more] .status{display:block}
    <div class="hstat"><div><p class="lab" id="todayLab">今天</p><p class="v" id="today">0</p><p class="s" id="todayS">還沒有花費</p></div><div><p class="lab">花最多</p><p class="v" id="topV">—</p><p class="s" id="topS">還沒有分類</p></div></div>
   </section>
   <section class="tile dgT" id="dgT" hidden></section>
+  <section class="tile dgT" id="htT" hidden></section>
   <section class="tile cats" id="catsT"><h2>分類</h2><div id="bars"><p class="none">記下第一筆後，這裡會列出各類別花了多少。</p></div><button class="linkb" id="catMore" type="button" hidden>看全部分類</button></section>
   <div class="lhead"><h2>明細</h2><div class="pickbar" id="pickBar"></div></div>
   <input type="search" class="search" id="q" placeholder="搜尋商家、卡片、備註或分類" aria-label="搜尋" hidden>
@@ -512,7 +513,7 @@ sms|日期|簡訊內容</pre>
      <li><b>繳卡費：</b>銀行減少、卡片應繳減少，不算支出，因為刷卡時已經算過。</li>
      <li><b>用信用卡儲值：</b>錢包增加、卡片應繳增加，不算支出，之後用錢包付才算。</li>
      <li><b>還貸款、學貸：</b>銀行減少、還欠減少，不算支出。</li>
-     <li><b>💟 代購：</b>分類選「💟 代購」會自動勾「不計入花費」，卡片回饋和應繳照算；代購收款記成收入「💟 代購收款」。首頁會另外列代購支出、收款和淨額。之前的紀錄可以在「記帳」按「批次標 💟」一次勾好幾筆。</li>
+     <li><b>💟（代購）：</b>分類選「💟」會自動勾「不計入花費」，卡片回饋和應繳照算；代購收款記成收入「💟 收款」。首頁會另外列 💟 的支出、收款和淨額。之前的紀錄可以在「記帳」按「批次標 💟」一次勾好幾筆。</li>
      <li><b>不計入花費：</b>在一筆紀錄裡勾「不計入花費」，它就不算進月支出，但帳戶和卡片照樣加減，可以隨時改回來。</li>
      <li><b>銀行轉帳通知：</b>轉出和轉入兩邊都收到通知、金額一樣、三小時內，就自動合成一筆轉帳。薪水入帳記成收入，ATM 提款記成轉到現金，信用卡費自動扣繳記成繳卡費。只收到一邊的放在「帳戶」最上面的「待確認」，選另一邊就好。</li>
      <li><b>淨資產：</b>帳戶合計減掉信用卡還沒繳的和貸款，每一筆只算一次。</li>
@@ -555,15 +556,15 @@ sms|日期|簡訊內容</pre>
 <script>window.ledgerWait=true;</script>
 <script>
 {
-const CATS=['餐飲','交通','購物','生活','娛樂','訂閱','旅遊','醫療','繳費','💟 代購','其他'];
+const CATS=['餐飲','交通','購物','生活','娛樂','訂閱','旅遊','醫療','繳費','個人','💟 代購','💝','其他'];
 const TOPUP_FAM=[[/悠遊|easy ?card/i,'悠遊'],[/一卡通|ipass/i,'一卡通'],[/街口|jko/i,'街口'],[/line ?pay/i,'LINE Pay'],[/全支付|全盈/i,'全支付'],[/台灣pay|taiwan ?pay/i,'台灣Pay'],[/icash/i,'icash'],[/悠遊付/i,'悠遊付']];
 const isTopup=m=>{if(!m)return false;if(/手續費/.test(m))return false;if(/^\s*(悠遊卡|一卡通|iPASS|icash)\s*(股份有限公司|公司|自動加值)?\s*$/i.test(m))return true;return /(儲值|加值|top ?up)/i.test(m)&&TOPUP_FAM.some(([r])=>r.test(m))};
 const topFam=m=>{const f=TOPUP_FAM.filter(([r])=>r.test(m||''));return f.length?f[f.length-1]:null};
 let nameRules=[];
 const ruleHit=(r,m)=>!!(r&&r.has&&m&&m.toLowerCase().includes(String(r.has).toLowerCase()));
 const ruleOf=m=>m&&!/手續費/.test(m)?nameRules.find(r=>ruleHit(r,m))||null:null;
-const rNC=m=>{const r=ruleOf(m);return r&&(r.nc||r.cat===DG)?{noCount:true}:{}};
-const FEE_RE=/手續費|foreign (transaction )?fee/i;const DG='💟 代購';const CMAP={'日用':'生活','帳單':'繳費','代購':DG};const normCat=c=>CMAP[c]||c;
+const rNC=m=>{const r=ruleOf(m);return r&&(r.nc||r.cat==='💟 代購'||r.cat==='💝')?{noCount:true}:{}};
+const FEE_RE=/手續費|foreign (transaction )?fee/i;const DG='💟 代購';const HT='💝';const isNC=c=>c===DG||c===HT;const CMAP={'日用':'生活','帳單':'繳費','代購':DG};const normCat=c=>CMAP[c]||c;
 const PRE_RULES=[[/Netflix|Spotify|YouTube ?Premium|Apple\.com\/bill|iCloud|Disney\+|KKBOX|ChatGPT|OpenAI|Claude\.ai|Anthropic|Notion|Adobe|Microsoft 365|Google One|Nintendo Switch Online|PlayStation Plus|Xbox Game Pass|訂閱/i,'訂閱'],[/Agoda|Booking\.com|Airbnb|Klook|KKday|Trip\.com|Expedia|Hotels\.com|飯店|酒店|旅館|民宿|星宇航空|長榮航空|中華航空|華航|台灣虎航|虎航|樂桃|Peach|酷航|Scoot|Airlines|Airways|Hotel/i,'旅遊']];
 const RULES=[
  [/Uber ?Eats|foodpanda|全家|7-?ELEVEN|7-11|統一超商|萊爾富|OK ?mart|OK超商|麥當勞|肯德基|摩斯|星巴克|路易莎|cama|85度C|餐|食|飲|咖啡|麵|飯|早餐|便當|小吃|樂雅樂|鼎泰豐|八方雲集|鬍鬚張|海底撈|呷哺|築間|50嵐|拉亞|爭鮮|藏壽司|壽司郎|王品|瓦城|欣葉|饗食天堂|陶板屋|西堤|石二鍋|老四川|三媽|乾杯|春水堂|清心福全|迷客夏|可不可|CoCo都可|大苑子|COMEBUY|鮮茶道|貢茶|漢堡王|必勝客|達美樂|拿坡里|頂呱呱|丹丹|Subway|吉野家|鍋|壽司|拉麵|燒肉|牛排|咖哩|居酒屋|餐酒|甜點|蛋糕|麵包|烘焙|豆漿|飯糰|手搖|茶飲/i,'餐飲'],
@@ -716,7 +717,7 @@ function ruleOk(r,e){
  const onl=isOnl(e);if(r.online===true&&!onl)return false;if(r.online===false&&onl)return false;
  if(r.cty&&r.cty.length&&!r.cty.includes(ctyOf(e)))return false;
  const pn=x=>String(x||'').replace(/\s+/g,'').toLowerCase();const p=pn(e.pay||'實體卡');if(r.pay&&r.pay.length&&!r.pay.map(pn).includes(p))return false;if(r.payNot&&r.payNot.map(pn).includes(p))return false;
- if(r.cats&&r.cats.length){const ec=normCat(e.cat===DG?(e.prevCat||guessCat(e.merchant)):(e.cat||guessCat(e.merchant)));if(!r.cats.map(normCat).includes(ec))return false}
+ if(r.cats&&r.cats.length){const ec=normCat(isNC(e.cat)?(e.prevCat||guessCat(e.merchant)):(e.cat||guessCat(e.merchant)));if(!r.cats.map(normCat).includes(ec))return false}
  if(r.kNot&&r.kNot.length){const m=(e.merchant||'').toLowerCase();if(r.kNot.some(k=>m.includes(String(k).toLowerCase())))return false}
  if(r.wkend&&![0,6].includes(new Date(e.t).getDay()))return false;
  if(r.min&&twd(e)<r.min)return false;
@@ -807,14 +808,17 @@ function render(){
  const rows=Object.entries(by).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);const mx=rows.length?rows[0][1]:1;
  if(rows.length){$('topV').textContent=rows[0][0];$('topS').textContent=fmt(rows[0][1])+' · '+Math.round(rows[0][1]/Math.max(total,1)*100)+'%'}else{$('topV').textContent='—';$('topS').textContent='還沒有分類'}
  $('catMore').hidden=rows.length<=5;$('catMore').textContent=catAll?'收起':'看全部 '+rows.length+' 個分類';$('catsT').classList.toggle('all',catAll);
- $('bars').innerHTML=rows.length?rows.map(([c,v])=>'<div class="bar"><span class="ci sm" data-k="'+catIx(c)+'" aria-hidden="true">'+(CATI[c]||'📦')+'</span><span>'+esc(c.replace('💟 ',''))+'</span><span class="t"><i style="width:'+Math.max(3,v/mx*100)+'%"></i></span><b>'+esc(fmt(v))+'</b></div>').join(''):'<p class="none">記下第一筆後，這裡會列出各類別花了多少。</p>';
- {const dO=all.filter(e=>e.cat===DG).reduce((s,e)=>s+spendOf(e),0);const a0=new Date(Y,M,1).getTime(),b0=new Date(Y,M+1,1).getTime();let dI=0;for(const e of entries.values())if(!e.del&&!e.void&&e.kind==='income'&&e.cat===DGIN&&e.t>=a0&&e.t<b0)dI+=twd(e);
-  const el=$('dgT');if(el){el.hidden=!(dO||dI);if(dO||dI)el.innerHTML='<h2>'+DG+' '+(M+1)+' 月</h2><div class="g2 nw"><div><p class="lab">代購支出</p><p class="v2">'+esc(fmt(dO))+'</p></div><div><p class="lab">代購收款</p><p class="v2">'+esc(fmt(dI))+'</p></div></div><p class="meta">'+(dI-dO>=0?'淨收 ':'淨支出 ')+esc(fmt(Math.abs(dI-dO)))+'。代購預設不計入個人花費和收入，帳戶和卡片照樣加減。</p>'}}
+ $('bars').innerHTML=rows.length?rows.map(([c,v])=>'<div class="bar"><span class="ci sm" data-k="'+catIx(c)+'" aria-hidden="true">'+(CATI[c]||'📦')+'</span><span>'+esc(catName(c))+'</span><span class="t"><i style="width:'+Math.max(3,v/mx*100)+'%"></i></span><b>'+esc(fmt(v))+'</b></div>').join(''):'<p class="none">記下第一筆後，這裡會列出各類別花了多少。</p>';
+ {const a0=new Date(Y,M,1).getTime(),b0=new Date(Y,M+1,1).getTime();
+  const sumOf=(cat,inc)=>{const o=all.filter(e=>e.cat===cat).reduce((s,e)=>s+spendOf(e),0);let n=0;for(const e of entries.values())if(!e.del&&!e.void&&e.kind==='income'&&e.cat===inc&&e.t>=a0&&e.t<b0)n+=twd(e);return [o,n]};
+  const tile=(el,sym,o,n)=>{if(!el)return;el.hidden=!(o||n);if(o||n)el.innerHTML='<h2>'+sym+' '+(M+1)+' 月</h2><div class="g2 nw"><div><p class="lab">'+sym+' 支出</p><p class="v2">'+esc(fmt(o))+'</p></div><div><p class="lab">'+sym+' 收款</p><p class="v2">'+esc(fmt(n))+'</p></div></div><p class="meta">'+(n-o>=0?'淨收 ':'淨支出 ')+esc(fmt(Math.abs(n-o)))+'。'+sym+' 預設不計入花費和收入，帳戶和卡片照樣加減。</p>'};
+  const [dO,dI]=sumOf(DG,DGIN);tile($('dgT'),'💟',dO,dI);const [hO,hI]=sumOf(HT,HTIN);tile($('htT'),'💝',hO,hI);}
  if(view==='cards')renderCards();if(view==='acct')renderAcct();if(view==='more'&&!document.activeElement?.closest?.('#moreBody'))renderMore();
  if(editing&&editing!=='new'){dirty=true;return}
  renderList(monthList());pickBar();
 }
-const CATI={'餐飲':'🍜','交通':'🚇','購物':'🛍️','生活':'🧺','娛樂':'🎤','訂閱':'🔁','旅遊':'✈️','醫療':'💊','繳費':'🧾','💟 代購':'💟','其他':'📦'};
+const CATI={'餐飲':'🍜','交通':'🚇','購物':'🛍️','生活':'🧺','娛樂':'🎤','訂閱':'🔁','旅遊':'✈️','醫療':'💊','繳費':'🧾','💟 代購':'💟','個人':'👤','💝':'💝','其他':'📦'};
+const catName=c=>c==='💟 代購'?'💟':c==='💟 代購收款'?'💟 收款':c;
 const catIx=c=>{const i=CATS.indexOf(c);return i<0?CATS.length-1:i};
 function amtText(e){return e.cur==='TWD'?fmt2(e.amt):(fmtA(e.amt,e.cur))}
 function rowHTML(e,extra){
@@ -846,7 +850,7 @@ function editorHTML(e,isNew){
  +'<label>幣別<select id="fCur">'+CURS.map(x=>opt(x,e.cur)).join('')+'</select></label></div>'
  +'<label id="twdL"'+(e.cur==='TWD'?' hidden':'')+'>帳單上的台幣金額（不填就用估計匯率）<input id="fTwd" type="text" inputmode="decimal" autocomplete="off" value="'+esc(e.twd??'')+'"></label>'
  +'<label>商家<input id="fMer" type="text" autocomplete="off" value="'+esc(e.merchant)+'"></label>'
- +'<div class="chips" role="radiogroup" aria-label="分類">'+CATS.map(x=>'<button type="button" class="chip" role="radio" aria-checked="'+(x===e.cat)+'" tabindex="'+(x===e.cat?0:-1)+'" data-cat="'+x+'">'+x+'</button>').join('')+'</div>'
+ +'<div class="chips" role="radiogroup" aria-label="分類">'+CATS.map(x=>'<button type="button" class="chip" role="radio" aria-checked="'+(x===e.cat)+'" tabindex="'+(x===e.cat?0:-1)+'" data-cat="'+x+'"'+(x==='💟 代購'?' aria-label="代購"':'')+'>'+esc(catName(x))+'</button>').join('')+'</div>'
  +'<div id="ruleRow" class="rrow" hidden><label class="chk"><input type="checkbox" id="fRule"> <span id="fRuleTxt">以後同名都這樣</span></label><label>名稱包含（可以改短，例如只留店名）<input id="fRuleHas" type="text" autocomplete="off"></label></div>'
  +'<label>卡片<select id="fCard">'+opt('',e.cid||'','不是刷卡')+cards.map(x=>opt(x.id,e.cid||'',x.name)).join('')+'</select></label>'
  +'<label id="acctL"'+(e.cid||!accts.length?' hidden':'')+'>從哪個帳戶付<select id="fAcct">'+opt('',e.acct||'','沒指定')+accts.filter(a=>a.type!=='loan').map(a=>opt(a.id,e.acct||'',a.name)).join('')+'</select></label>'
@@ -866,7 +870,7 @@ function editorHTML(e,isNew){
 }
 function planOpts(c,sel){return opt('',sel,'沒切到（一般回饋）')+((c&&c.plans)||[]).map(x=>opt(x,sel)).join('')}
 let ncAuto=false;
-function setCat(c,focus){const nb=$('fNo');if(nb&&!nb.dataset.touched){if(c===DG&&!nb.checked){nb.checked=true;ncAuto=true}else if(c!==DG&&ncAuto){nb.checked=false;ncAuto=false}}selCat=c;document.querySelectorAll('#edForm .chip').forEach(b=>{const on=b.dataset.cat===c;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()})}
+function setCat(c,focus){const nb=$('fNo');if(nb&&!nb.dataset.touched){if(isNC(c)&&!nb.checked){nb.checked=true;ncAuto=true}else if(!isNC(c)&&ncAuto){nb.checked=false;ncAuto=false}}selCat=c;document.querySelectorAll('#edForm .chip').forEach(b=>{const on=b.dataset.cat===c;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()})}
 function closeEditor(){
  const f=$('edForm');if(f)f.remove();const was=editing;editing=null;$('addSlot').innerHTML='';$('addSlot').className='';document.body.classList.remove('sheeted');
  dirty=false;renderList(monthList());if(view==='cards')renderCards();
@@ -897,7 +901,7 @@ function openEditor(id,hostEl){
  f.addEventListener('input',upd);f.addEventListener('change',upd);
  $('fCur').addEventListener('change',()=>{const c=CTY_OF[$('fCur').value];if(c)$('fCty').value=c});
  ncAuto=false;if($('fNo'))$('fNo').addEventListener('change',()=>{$('fNo').dataset.touched=1;ncAuto=false;if(typeof ruleUpd==='function')ruleUpd()});
- const ruleUpd=()=>{const rr=$('ruleRow');if(!rr)return;const m=$('fMer').value.trim();const nc=!!($('fNo')&&$('fNo').checked);const chg=selCat!==e.cat||nc!==!!e.noCount;const show=!!m&&!e.isFee&&!FEE_RE.test(m)&&(catTouched||!!($('fNo')&&$('fNo').dataset.touched))&&chg;rr.hidden=!show;$('fRuleTxt').textContent='以後同名都這樣：分到「'+selCat+'」'+(nc?'，不計入花費':'');if(show&&!$('fRuleHas').dataset.touched)$('fRuleHas').value=m};
+ const ruleUpd=()=>{const rr=$('ruleRow');if(!rr)return;const m=$('fMer').value.trim();const nc=!!($('fNo')&&$('fNo').checked);const chg=selCat!==e.cat||nc!==!!e.noCount;const show=!!m&&!e.isFee&&!FEE_RE.test(m)&&(catTouched||!!($('fNo')&&$('fNo').dataset.touched))&&chg;rr.hidden=!show;$('fRuleTxt').textContent='以後同名都這樣：分到「'+catName(selCat)+'」'+(nc?'，不計入花費':'');if(show&&!$('fRuleHas').dataset.touched)$('fRuleHas').value=m};
  $('fRuleHas').addEventListener('input',()=>{$('fRuleHas').dataset.touched=1});
 f.querySelector('.chips').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(b){catTouched=true;setCat(b.dataset.cat);ruleUpd()}});
  f.querySelector('.chips').addEventListener('keydown',ev=>{const i=CATS.indexOf(selCat);let j=null;if(ev.key==='ArrowRight'||ev.key==='ArrowDown')j=(i+1)%CATS.length;if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')j=(i-1+CATS.length)%CATS.length;if(j!==null){ev.preventDefault();catTouched=true;setCat(CATS[j],true);ruleUpd()}});
@@ -917,7 +921,7 @@ f.querySelector('.chips').addEventListener('click',ev=>{const b=ev.target.closes
   if(isNew){const d=new Date(ne.t);Y=d.getFullYear();M=d.getMonth()}
   render();
   try{await db.doc('entries/'+nid).set(ne);say(isNew?'記好了。':'已儲存。');
-   if(mkRule)await addRule({has:mkRule,cat:ne.cat,nc:!!ne.noCount&&ne.cat!==DG});
+   if(mkRule)await addRule({has:mkRule,cat:ne.cat,nc:!!ne.noCount&&!isNC(ne.cat)});
    if(ne.merchant&&(isNew||ne.cat!==e.cat)&&merchReady&&merch[ne.merchant]!==ne.cat){merch={...merch,[ne.merchant]:ne.cat};await db.doc('meta/merchants').set({map:merch})}
   }catch(err){say('存檔失敗：'+(err&&err.message||err))}
  };
@@ -1261,14 +1265,14 @@ $('q').oninput=()=>{if(!editing||editing==='new')renderList(monthList())};
 let pick=null,catAll=false;
 $('catMore').onclick=()=>{catAll=!catAll;render()};
 function pickBar(){const b=$('pickBar');if(!b)return;
- b.innerHTML=pick?'<span class="meta">已選 '+pick.size+' 筆</span><button class="btn inv sm" type="button" id="pkOn"'+(pick.size?'':' disabled')+'>標成 '+DG+'</button><button class="btn gh sm" type="button" id="pkOff"'+(pick.size?'':' disabled')+' style="background:var(--tile)">移出代購</button><button class="btn gh sm" type="button" id="pkEnd" style="background:var(--tile)">完成</button>'
-  :'<button class="btn gh sm" type="button" id="pkStart" style="background:var(--tile)">批次標 '+DG+'</button>'}
+ b.innerHTML=pick?'<span class="meta">已選 '+pick.size+' 筆</span><button class="btn inv sm" type="button" id="pkOn"'+(pick.size?'':' disabled')+'>標成 💟</button><button class="btn gh sm" type="button" id="pkOff"'+(pick.size?'':' disabled')+' style="background:var(--tile)">移出代購</button><button class="btn gh sm" type="button" id="pkEnd" style="background:var(--tile)">完成</button>'
+  :'<button class="btn gh sm" type="button" id="pkStart" style="background:var(--tile)">批次標 💟</button>'}
 async function pickApply(on){const ids=[...pick];let n=0;
  for(const id of ids){const e=entries.get(id);if(!e||e.kind)continue;let ne;
   if(on){if(e.cat===DG)continue;ne={...e,prevCat:e.cat,cat:DG,noCount:true}}
   else{if(e.cat!==DG)continue;ne={...e,cat:e.prevCat&&e.prevCat!==DG?e.prevCat:guessCat(e.merchant),noCount:false};delete ne.prevCat}
   entries.set(id,ne);n++;try{await db.doc('entries/'+id).set(ne)}catch(err){say('存檔失敗：'+(err&&err.message||err));break}}
- pick=null;render();pickBar();say(on?n+' 筆標成 '+DG+'，預設不計入花費。':n+' 筆移出代購，改回原本的分類。')}
+ pick=null;render();pickBar();say(on?n+' 筆標成 💟，預設不計入花費。':n+' 筆拿掉 💟，改回原本的分類。')}
 document.addEventListener('click',ev=>{const t=ev.target;if(!t.id||!t.id.startsWith('pk'))return;
  if(t.id==='pkStart'){if(editing)closeEditor();pick=new Set();renderList(monthList());pickBar();const b=$('pkEnd');if(b)b.focus()}
  if(t.id==='pkEnd'){pick=null;renderList(monthList());pickBar();const b=$('pkStart');if(b)b.focus()}
@@ -1341,7 +1345,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setView(b.datase
 /* ---------- 帳戶 view ---------- */
 const ATYPE={bank:'銀行',wallet:'電子錢包',cash:'現金',stored:'儲值卡',other:'其他資產',loan:'貸款'};
 const GDEF={wallet:'電子錢包',cash:'現金',stored:'儲值卡',other:'其他資產',loan:'貸款'};
-const INCATS=['薪資','獎金','💟 代購收款','利息','退款','其他收入'];const DGIN='💟 代購收款';
+const INCATS=['薪資','獎金','💟 代購收款','💝 收款','利息','退款','其他收入'];const DGIN='💟 代購收款';const HTIN='💝 收款';
 const acctById=id=>accts.find(a=>a.id===id);
 const isXfer=e=>e.kind==='xfer';
 const isInc=e=>e.kind==='income';
@@ -1402,10 +1406,10 @@ function recForm(noSeg){
  const dt=dstr(Date.now());const seg=[['out','支出'],['in','收入'],['xfer','轉帳']].map(([k,v])=>'<button type="button" role="radio" aria-checked="'+(rmode===k)+'" data-rmode="'+k+'">'+v+'</button>').join('');
  let f=(noSeg?'':'<div class="seg rseg" role="radiogroup" aria-label="記哪一種">'+seg+'</div>')+'<form class="ed" id="rForm">';
  if(rmode==='out')f+='<label>從哪裡付<select id="rFrom">'+acctOpts('',true,false)+'</select></label>'
-  +'<div class="g2"><label>金額<input id="rAmt" class="amt" type="text" inputmode="decimal" autocomplete="off" required></label><label>分類<select id="rCat">'+CATS.map(c=>opt(c,'其他')).join('')+'</select></label></div>'
+  +'<div class="g2"><label>金額<input id="rAmt" class="amt" type="text" inputmode="decimal" autocomplete="off" required></label><label>分類<select id="rCat">'+CATS.map(c=>opt(c,'其他',catName(c))).join('')+'</select></label></div>'
   +'<label>商家或用途<input id="rMer" type="text" autocomplete="off" placeholder="例：早餐、加油"></label>';
  if(rmode==='in')f+='<label>存進哪個帳戶<select id="rTo">'+acctOpts('',false,false)+'</select></label>'
-  +'<div class="g2"><label>金額<input id="rAmt" class="amt" type="text" inputmode="decimal" autocomplete="off" required></label><label>類別<select id="rCat">'+INCATS.map(c=>opt(c,'薪資')).join('')+'</select></label></div>';
+  +'<div class="g2"><label>金額<input id="rAmt" class="amt" type="text" inputmode="decimal" autocomplete="off" required></label><label>類別<select id="rCat">'+INCATS.map(c=>opt(c,'薪資',catName(c))).join('')+'</select></label></div>';
  if(rmode==='xfer')f+='<div class="g2"><label>從<select id="rFrom">'+acctOpts('',true,true)+'</select></label><label>到<select id="rTo">'+acctOpts('',true,true)+'</select></label></div>'
   +'<label>金額<input id="rAmt" class="amt" type="text" inputmode="decimal" autocomplete="off" required></label>'
   +'<label id="rToAmtL" hidden><span id="rToAmtT">到帳金額</span><input id="rToAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="不填就用匯率換算"></label>'
@@ -1440,7 +1444,7 @@ function renderAcct(){
  const pend=[...entries].filter(([,e])=>!e.del&&e.kind==='pend').sort((a,b)=>b[1].t-a[1].t);
  if(pend.length)h+='<section class="tile pendT"><h2 class="h2">待確認的轉帳 '+pend.length+' 筆</h2><p class="meta">銀行通知只收到一邊，選一下另一邊是哪裡，就會記成轉帳、收入或支出。</p>'+pend.map(([id,e])=>{const d=new Date(e.t);const a=acctById(e.acct);
   const opts='<option value="">選一個</option>'+(e.dir==='out'?'<optgroup label="轉到我的">'+acctOpts(e.sug||'',true,true)+'</optgroup><option value="#spend">付給別人（算支出）</option><option value="#skip">不用記</option>'
-   :'<optgroup label="從我的帳戶轉來">'+acctOpts('',false,false)+'</optgroup>'+INCATS.map(c=>'<option value="#inc:'+esc(c)+'">收入：'+esc(c)+'</option>').join('')+'<option value="#skip">不用記</option>');
+   :'<optgroup label="從我的帳戶轉來">'+acctOpts('',false,false)+'</optgroup>'+INCATS.map(c=>'<option value="#inc:'+esc(c)+'">收入：'+esc(catName(c))+'</option>').join('')+'<option value="#skip">不用記</option>');
   return '<form class="ed pend" data-pend="'+esc(id)+'"><p class="pt"><b>'+(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</b> '+esc(a?a.name:(e.bank||'不知道哪個帳戶'))+' '+(e.dir==='out'?'轉出':'轉入')+' '+esc(fmtC(e.amt,e.cur))+'</p><p class="meta">'+esc(e.text||'')+'</p>'
    +(a?'':'<label>這是我的哪個帳戶<select name="own"><option value="">選一個</option>'+acctOpts('',false,false)+'</select></label>')
    +'<label>'+(e.dir==='out'?'轉去哪裡':'從哪裡來')+'<select name="v">'+opts+'</select></label><div class="row"><button class="btn inv sm" type="submit">確定</button></div></form>'}).join('')+'</section>';
@@ -1518,14 +1522,14 @@ async function fixFees(){
  if(!ch.length)return;for(const[id,ne]of ch){fixing.add(id);entries.set(id,ne)}render();
  for(const[id,ne]of ch){try{await db.doc('entries/'+id).set(ne)}catch(_){}fixing.delete(id)}
 }
-const ruleChange=(r,x)=>{const c=r.cat?normCat(r.cat):x.cat;const ne={...x,cat:c};if(r.nc||c===DG)ne.noCount=true;else if(x.cat===DG&&c!==DG)ne.noCount=false;if(c===DG&&x.cat!==DG)ne.prevCat=x.cat;if(c!==DG&&x.cat===DG)delete ne.prevCat;return ne};
+const ruleChange=(r,x)=>{const c=r.cat?normCat(r.cat):x.cat;const ne={...x,cat:c};if(r.nc||isNC(c))ne.noCount=true;else if(isNC(x.cat)&&!isNC(c))ne.noCount=false;if(isNC(c)&&!isNC(x.cat))ne.prevCat=x.cat;if(!isNC(c)&&isNC(x.cat))delete ne.prevCat;return ne};
 const ruleTargets=r=>[...entries.entries()].filter(([,x])=>!x.del&&!x.kind&&!x.opening&&!x.isFee&&!FEE_RE.test(x.merchant||'')&&ruleHit(r,x.merchant)&&(ruleOf(x.merchant)||{has:""}).has.toLowerCase()===r.has.toLowerCase()).map(([k,x])=>[k,x,ruleChange(r,x)]).filter(([,x,ne])=>ne.cat!==x.cat||!!ne.noCount!==!!x.noCount);
 async function saveRules(){await db.doc('meta/rules').set({list:nameRules})}
 async function addRule(r){
  nameRules=[r,...nameRules.filter(x=>x.has.toLowerCase()!==r.has.toLowerCase())];
  try{await saveRules()}catch(err){say('規則存檔失敗：'+(err&&err.message||err));return}
  if(view==='more')renderMore();const n=ruleTargets(r).length;
- say('記住了：名稱有「'+r.has+'」就分到「'+(r.cat||'原本的分類')+'」'+(r.nc?'，不計入花費':'')+'。'+(n?'舊紀錄有 '+n+' 筆不一樣，要改的話到「更多」的名稱規則按「套用到舊紀錄」。':''));
+ say('記住了：名稱有「'+r.has+'」就分到「'+(r.cat?catName(r.cat):'原本的分類')+'」'+(r.nc?'，不計入花費':'')+'。'+(n?'舊紀錄有 '+n+' 筆不一樣，要改的話到「更多」的名稱規則按「套用到舊紀錄」。':''));
 }
 async function applyRule(r){
  const tg=ruleTargets(r);for(const[k,,ne]of tg)entries.set(k,ne);render();
@@ -1538,12 +1542,12 @@ function rulesHTML(){
  return '<details class="sec" id="ruleBox"'+(secOpen.has('rules')?' open':'')+'><summary>名稱規則（名稱包含就自動分類）</summary><div>'
   +'<p class="meta">新記的和匯入的紀錄會照這裡分類，排越上面越優先。舊紀錄不會自己改，要改再按「套用到舊紀錄」。海外手續費一樣跟著它那筆消費。</p>'
   +(rows||'<p class="meta">還沒有規則。改某一筆的分類時，勾「以後同名都這樣」也會加一條。</p>')
-  +'<form class="ed" id="ruleForm"><label>名稱包含<input name="has" type="text" autocomplete="off" placeholder="例：ktown4u" required></label><label>分到<select name="cat"><option value="">分類不變</option>'+CATS.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label><label class="chk"><input type="checkbox" name="nc"> 不計入花費（帳戶和卡片照樣加減）</label><div class="row"><button class="btn inv sm" type="submit">新增規則</button></div></form></div></details>';
+  +'<form class="ed" id="ruleForm"><label>名稱包含<input name="has" type="text" autocomplete="off" placeholder="例：ktown4u" required></label><label>分到<select name="cat"><option value="">分類不變</option>'+CATS.map(x=>'<option value="'+esc(x)+'">'+esc(catName(x))+'</option>').join('')+'</select></label><label class="chk"><input type="checkbox" name="nc"> 不計入花費（帳戶和卡片照樣加減）</label><div class="row"><button class="btn inv sm" type="submit">新增規則</button></div></form></div></details>';
 }
 function renderMore(){const b=$('moreBody');if(b)b.innerHTML=rulesHTML()+fxHTML()}
 function bindRec(){
  for(const id of ['rFrom','rTo'])if($(id))$(id).onchange=recHint;recHint();
- if($('rCat')&&$('rNo')){$('rNo').onchange=()=>{$('rNo').dataset.touched=1};$('rCat').onchange=()=>{if(!$('rNo').dataset.touched)$('rNo').checked=$('rCat').value===DG||$('rCat').value===DGIN}}
+ if($('rCat')&&$('rNo')){$('rNo').onchange=()=>{$('rNo').dataset.touched=1};$('rCat').onchange=()=>{if(!$('rNo').dataset.touched)$('rNo').checked=isNC($('rCat').value)||$('rCat').value===DGIN||$('rCat').value===HTIN}}
 }
 function renderRec(){const b=$('shBody');if(!b)return;b.innerHTML=recForm(true);bindRec()}
 function acctForm(a){
@@ -1564,7 +1568,7 @@ function acctDetail(a){
  const all=acctMoves(a);const lim=showAllMv===a.id?all.length:20;const mv=all.slice(0,lim);const isL=a.type==='loan';
  const intOf=id=>{let s=0;for(const e of entries.values())if(!e.del&&e.loanOf===id)s+=+e.amt;return s};
  const rows=mv.length?mv.map(m=>{const e=m.e;const d=new Date(e.t);const iv=isL&&isXfer(e)?intOf(m.id):0;
-  const what=isXfer(e)?(isL&&e.to===a.id?'還款'+(e.from?'（'+endName(e.from)+'）':''):e.from===a.id?'轉到 '+endName(e.to):'從 '+endName(e.from)+' 轉入'):isInc(e)?(e.cat||'收入'):e.kind==='adj'?'餘額校正':(e.merchant||e.cat);
+  const what=isXfer(e)?(isL&&e.to===a.id?'還款'+(e.from?'（'+endName(e.from)+'）':''):e.from===a.id?'轉到 '+endName(e.to):'從 '+endName(e.from)+' 轉入'):isInc(e)?catName(e.cat||'收入'):e.kind==='adj'?'餘額校正':(e.merchant||e.cat);
   return '<div class="kv"><span>'+(isL?d.getFullYear()+'/':'')+(d.getMonth()+1)+'/'+d.getDate()+' '+esc(what)+(iv?' · 利息 '+esc(fmt(iv)):'')+(e.note&&(isXfer(e)||isInc(e))?' · '+esc(e.note):'')+'</span><span class="mono">'+(m.d>0?'+':'−')+esc(fmtC(Math.abs(m.d),acur(a)))+(isInc(e)?' <button class="mini" data-xnc="'+esc(m.id)+'" aria-pressed="'+!!e.noCount+'">'+(e.noCount?'不計入':'計入')+'</button>':'')+((isXfer(e)||isInc(e)||e.kind==='adj')?' <button class="mini" data-xdel="'+esc(m.id)+'" aria-label="刪除這筆">刪除</button>':'')+'</span></div>'}).join(''):'<p class="none">'+esc(a.openDate)+' 之後還沒有進出。</p>';
  let sum='';if(isL){const L=loanSum(a);sum='<div class="g2 nw"><div><p class="lab">原本借</p><p class="v2">'+esc(fmt(+a.open||0))+'</p></div><div><p class="lab">還欠</p><p class="v2">'+esc(fmt(acctBal(a)))+'</p></div></div><p class="meta">已還 '+L.n+' 筆，本金 '+esc(fmt(L.pr))+(L.it?'，利息 '+esc(fmt(L.it)):'')+(L.last?'，最近一次 '+esc(dstr(L.last)):'')+'。</p><p class="meta">之後還款在上面選「轉帳」，從銀行帳戶轉到這裡，利息另外填。</p>'}
  return '<div class="detail">'+sum+'<details class="dd" open><summary>'+(isL?'還款紀錄':'最近進出')+'</summary>'+rows+(all.length>lim?'<button class="btn gh sm" type="button" data-amore="'+esc(a.id)+'" style="background:var(--bg)">看全部 '+all.length+' 筆</button>':'')+(isL?'':'<p class="meta">刷卡和帳戶支出在「記帳」分頁點那一筆修改。</p>')+'</details>'+(isL?'':'<details class="dd"'+(a.unk?' open':'')+'><summary>餘額校正</summary><form class="ed bal" data-bal="'+esc(a.id)+'"><p class="meta">'+(a.unk?'現在記成餘額未知。查到之後填實際的餘額，':'帳上是 '+esc(fmtC(acctBal(a),acur(a)))+'。和實際不一樣時，填實際的餘額，')+'差額會記成一筆「餘額校正」，不算花費也不算收入。</p><label>現在實際的餘額<input name="v" inputmode="decimal" autocomplete="off" placeholder="例：320"></label><div class="row"><button class="btn inv sm" type="submit">校正</button></div></form></details>')+'<details class="dd"><summary>修改帳戶</summary>'+acctForm(a)+'</details></div>';
