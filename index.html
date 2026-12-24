@@ -415,6 +415,23 @@ body[data-ready][data-view=more] .status{display:block}
   </div>
   <p class="grh">捷徑</p>
   <div class="grp">
+   <details class="sec"><summary>結帳時快速打開刷哪張</summary><div class="howto">
+    <p class="meta">先做一個只會打開刷哪張的捷徑，再把它放到你最順手的地方。</p>
+    <ol>
+     <li>打開「捷徑」App，按右上角「＋」新增捷徑。</li>
+     <li>搜尋「打開 URL」加進來（名稱未確認）。</li>
+     <li>網址填 https://huxiu2148.github.io/ledger/#pick</li>
+     <li>把捷徑名稱改成「刷哪張」。</li>
+    </ol><p class="meta">如果跳出「無法從 RTF 轉換到 URL」：代表「取得 URL 內容」拿到的是「文字」，不是網址。照上面加一個「URL」動作，網址從備忘錄複製貼上，再把「取得 URL 內容」改成取得「URL」。</p>
+    <p class="lab">放到哪裡（選一個或都放）</p>
+    <ol>
+     <li><b>主畫面：</b>在捷徑上按分享，選「加入主畫面」（名稱未確認）。</li>
+     <li><b>動作按鈕：</b>設定 → 動作按鈕 → 滑到「捷徑」→ 選「刷哪張」。</li>
+     <li><b>控制中心：</b>從右上角往下滑 → 按左上角「＋」→ 加入控制項 → 捷徑 → 選「刷哪張」（名稱未確認）。</li>
+     <li><b>鎖定畫面：</b>長按鎖定畫面 → 自訂 → 鎖定畫面 → 點下面左右的按鈕 → 換成捷徑 → 選「刷哪張」（名稱未確認）。</li>
+    </ol>
+    <p class="meta">這個捷徑會用 Safari 打開，第一次要在 Safari 登入 Google 一次，之後會記住。打開後直接是刷哪張，商家欄已經選好，下面也會列出常用商家，點一下就算好。打開過一次之後，就算沒網路也能用上次的卡片資料。</p>
+   </div></details>
    <details class="sec" id="cloudSec"><summary>雲端和捷徑直接寫入</summary><div id="cloudBox"><p class="meta">登入後會顯示。</p></div></details>
    <details class="sec"><summary>捷徑設定（iOS 27）</summary><div class="howto">
     <p>iOS 27 把自動化做進捷徑本身，畫面和舊版不一樣。下面的名稱來自 iOS 27.2 的繁中畫面報告，標「未確認」的我沒在實機看過，跟你的畫面不同就截圖給我。</p>
@@ -436,7 +453,7 @@ body[data-ready][data-view=more] .status{display:block}
      <li>新增欄位選「文字」，鍵打 line，值插入上面的「文字」。</li>
      <li>再新增欄位選「文字」，鍵打 k，值貼「雲端和捷徑直接寫入」裡的金鑰。</li>
      <li>點左上角離開就存好了。下次付款後打開這頁，就會自動記進來，不用匯入。</li>
-    </ol><p class="meta">如果跳出「無法從 RTF 轉換到 URL」：代表「取得 URL 內容」拿到的是「文字」，不是網址。照上面加一個「URL」動作，網址從備忘錄複製貼上，再把「取得 URL 內容」改成取得「URL」。</p>
+    </ol>
     <p><b>銀行、LINE Pay、iPASS MONEY 的通知</b></p>
     <ol>
      <li>同樣點「＋」→「自動化操作」，選「通知」（可能叫「收到通知時」，未確認）。</li>
