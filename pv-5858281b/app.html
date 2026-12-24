@@ -4,7 +4,7 @@
 const __snapC=()=>({docs:[...__S].filter(([k])=>k.startsWith('entries/')).map(([k,v])=>({id:k.slice(8),data:()=>v})),metadata:{fromCache:false}});
 const __snapD=p=>({exists:__S.has(p),data:()=>__S.get(p),metadata:{fromCache:false}});
 const __db={collection:()=>({onSnapshot:cb=>{setTimeout(()=>cb(__snapC()),5)}}),doc:p=>({set:async v=>{__S.set(p,v)},onSnapshot:cb=>{setTimeout(()=>cb(__snapD(p)),5)}})};
-window.claude={use:async n=>n==='db'?__db:null};try{localStorage.removeItem('ledgerFast')}catch(e){}</script>
+document.head.insertAdjacentHTML('beforeend','<style>#fbGate{display:none!important}::-webkit-scrollbar{display:none}html{scrollbar-width:none}</style>');window.claude={use:async n=>n==='db'?__db:null};try{localStorage.removeItem('ledgerFast')}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>記帳</title>
