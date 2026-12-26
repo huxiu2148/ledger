@@ -1342,7 +1342,7 @@ function renderBest(){
  const amt=num($('bAmt').value);const box=$('bOut');
  if(!cardsReady||!cards.length){box.innerHTML='<p class="empty">卡片資料還沒載入。</p>';return}
  renderFav(!(amt>0));
- if(!(amt>0)){box.innerHTML='<p class="empty">輸入金額，就會列出'+cards.length+' 張卡誰回饋最多。</p>';return}
+ if(!(amt>0)){box.innerHTML='<p class="empty">輸入金額，就會列出 '+cards.length+' 張卡誰回饋最多。</p>';return}
  const t=new Date(($('bDate').value||dstr(Date.now()))+'T12:00').getTime();
  const q={amt,merchant:$('bMer').value.trim(),pay:$('bPay').value,cty:$('bCty').value,online:$('bOn').value==='1',t};
  const res=bestCards(q);const anyMatch=res.some(x=>x.r.matched);
@@ -1565,7 +1565,7 @@ function acctOpts(sel,withCards,withLoan){
 }
 function monthFlow(){
  const a=new Date(Y,M,1).getTime(),b=new Date(Y,M+1,1).getTime();let inc=0,out=0;
- for(const e of entries.values()){if(e.del||e.void||e.t<a||e.t>=b||e.opening||e.noCount)continue;if(isInc(e))inc+=twd(e);else if(!e.kind)out+=spendOf(e)}
+ for(const[id,e0]of entries){const e={id,...e0};if(e.del||e.void||e.t<a||e.t>=b||e.opening||e.noCount)continue;if(isInc(e))inc+=twd(e);else if(!e.kind)out+=spendOf(e)}
  return {inc,out};
 }
 function recForm(noSeg){
