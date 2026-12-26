@@ -534,7 +534,7 @@ sms|日期|簡訊內容</pre>
    <div id="moreBody"></div>
    <details class="sec"><summary>全部卡片資料</summary><div>
     <p>可以匯出或貼上整份卡片和規則 JSON。如果你在其他工具有完整的商家名單，可以照這個格式貼進來。</p>
-    <div class="row"><button class="btn inv sm" id="allJson">打開 JSON</button><button class="btn gh sm" style="background:var(--bg)" id="chkAll">九張卡都查一次官網</button></div>
+    <div class="row"><button class="btn inv sm" id="allJson">打開 JSON</button><button class="btn gh sm" style="background:var(--bg)" id="chkAll">每張卡都查一次官網</button></div>
     <div id="allJsonBox" hidden><textarea class="json" id="allJsonT" spellcheck="false"></textarea><button class="btn inv sm" id="allJsonSave">儲存</button><p class="meta" id="allJsonM"></p></div>
    </div></details>
   </div>
@@ -544,7 +544,7 @@ sms|日期|簡訊內容</pre>
     <p><b>下面的分頁</b></p>
     <ul>
      <li><b>記帳：</b>這個月花了多少、每天和各類別的花費、每一筆明細。</li>
-     <li><b>信用卡：</b>九張卡這期的應繳、回饋、剩餘額度和結帳倒數。點卡片看明細、點數、對帳和回饋規則。</li>
+     <li><b>信用卡：</b>每張卡這期的應繳、回饋、剩餘額度和結帳倒數。點卡片看明細、點數、對帳和回饋規則。</li>
      <li><b>刷哪張：</b>在「卡片」上面切換。付錢前輸入商家和金額，看哪張卡回饋最多、要不要切方案或換付款方式。國家會記住上次選的。</li>
      <li><b>帳戶：</b>銀行、電子錢包、現金、悠遊卡、貸款的餘額，還有總資產和淨資產。</li>
      <li><b>＋：</b>記一筆支出、收入或轉帳。</li>
@@ -914,7 +914,7 @@ function amtText(e){return e.cur==='TWD'?fmt2(e.amt):(fmtA(e.amt,e.cur))}
 function rowHTML(e,extra){
  const d=new Date(e.t);const c=cardById(e.cid);
  const ac=!c&&e.acct?accts.find(a=>a.id===e.acct):null;
- const meta=[pad(d.getHours())+':'+pad(d.getMinutes()),c?esc(c.short||c.name):(ac?esc(ac.name):''),esc(e.pay||SRC[e.src]||''),e.plan?esc(e.plan):'',e.shift?'移到下期':'',e.noCount?'不計入花費':'',e.l4miss&&!e.cid?'末四碼 '+esc(e.l4miss)+' 待確認是哪張卡':'',e.note?esc(e.note):''].filter(Boolean).join(' · ');
+ const meta=[pad(d.getHours())+':'+pad(d.getMinutes()),c?esc(c.short||c.name):(ac?esc(ac.name):''),esc(e.feeFor?'手續費':(e.pay||SRC[e.src]||'')),e.plan?esc(e.plan):'',e.shift?'移到下期':'',e.noCount?'不計入花費':'',e.l4miss&&!e.cid?'末四碼 '+esc(e.l4miss)+' 待確認是哪張卡':'',e.note?esc(e.note):''].filter(Boolean).join(' · ');
  const f=feeOf(e);
  return '<div data-wrap="'+esc(e.id)+'"><button class="it'+(e.void?' void':'')+(pick&&pick.has(e.id)?' picked':'')+'" data-id="'+esc(e.id)+'"'+(pick?' aria-pressed="'+pick.has(e.id)+'"':'')+'><span class="ci" data-k="'+catIx(e.cat)+'" aria-hidden="true">'+(CATI[e.cat]||'📦')+'</span><span><span class="mc" style="display:block">'+esc(e.merchant||'（沒有商家名稱）')+'</span><span class="mt" style="display:block"><b>'+esc(e.void?'已作廢':e.cat)+'</b>'+(meta?' · '+meta:'')+'</span>'+(extra||'')+'</span><span class="am'+(e.amt<0||e.void?' neg':'')+'">'+esc(amtText(e))+(e.cur!=='TWD'?'<small>≈ '+esc(fmt(twd(e)))+'</small>':'')+'</span></button>'+(f?'<div class="fee"><span>海外手續費 1.5%</span><span>'+esc(fmt(f))+'</span></div>':'')+'</div>';
 }
@@ -941,7 +941,7 @@ function openXferEditor(id){
   +'<label>備註<input id="xNote" type="text" autocomplete="off" value="'+esc(e.note||'')+'"></label>'
   +(e.topup?'<p class="meta">信用卡儲值：卡片應繳照算，回饋照卡片規則算，不算支出。</p>':'')
   +'<div class="row"><button class="btn inv sm">儲存</button><button type="button" class="btn gh sm" id="xCancel" style="background:var(--bg)">取消</button><button type="button" class="btn gh sm" id="xDel" style="background:var(--bg)">刪除</button></div></form>');
- const f=$('edForm');const cu=()=>{const fc=curOfEnd($('xFrom').value),tc=$('xTo').value?curOfEnd($('xTo').value):fc;$('xToL').hidden=fc===tc;$('xCur').textContent=fc===tc?(fc==='TWD'?'':'金額用 '+fc+' 填'):'金額用 '+fc+' 填，對方收到用 '+tc+' 填'};cu();$('xFrom').onchange=cu;$('xTo').onchange=cu;
+ const f=$('edForm');const cu=()=>{const fc=curOfEnd($('xFrom').value),tc=$('xTo').value?curOfEnd($('xTo').value):fc;$('xToL').hidden=fc===tc;$('xAmt').parentElement.style.gridColumn=fc===tc?'1/-1':'';$('xCur').textContent=fc===tc?(fc==='TWD'?'':'金額用 '+fc+' 填'):'金額用 '+fc+' 填，對方收到用 '+tc+' 填'};cu();$('xFrom').onchange=cu;$('xTo').onchange=cu;
  $('xCancel').onclick=closeEditor;
  $('xDel').onclick=ev=>{const b=ev.currentTarget;if(b.dataset.sure){remove(id);closeEditor()}else{b.dataset.sure=1;b.textContent='確定刪除？';b.className='btn inv sm';b.style.background=''}};
  f.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();closeEditor()}});
@@ -1342,7 +1342,7 @@ function renderBest(){
  const amt=num($('bAmt').value);const box=$('bOut');
  if(!cardsReady||!cards.length){box.innerHTML='<p class="empty">卡片資料還沒載入。</p>';return}
  renderFav(!(amt>0));
- if(!(amt>0)){box.innerHTML='<p class="empty">輸入金額，就會列出九張卡誰回饋最多。</p>';return}
+ if(!(amt>0)){box.innerHTML='<p class="empty">輸入金額，就會列出'+cards.length+' 張卡誰回饋最多。</p>';return}
  const t=new Date(($('bDate').value||dstr(Date.now()))+'T12:00').getTime();
  const q={amt,merchant:$('bMer').value.trim(),pay:$('bPay').value,cty:$('bCty').value,online:$('bOn').value==='1',t};
  const res=bestCards(q);const anyMatch=res.some(x=>x.r.matched);
