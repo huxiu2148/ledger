@@ -1832,9 +1832,18 @@ async function addBundle(obj,dry){
   const di=pool.findIndex(x=>(x.kind||'')===(e.kind||'')&&Math.abs((+x.amt||0)-(+e.amt||0))<0.005&&day(x.t)===day(e.t)&&(e.kind?x.to===e.to:(e.cid?x.cid===e.cid:(!x.cid||(e.askCard||[]).includes(x.cid)))));
   if(di>=0){pool.splice(di,1);skipped.push(lbl);continue}
   addL.push(lbl);ne++;if(dry)continue;entries.set(id,e);await db.doc('entries/'+id).set(e);if(ne%20===0)say('加入中… '+ne)}
+ let nc=0;const cardL=[],cardMiss=[];if(Array.isArray(obj.cards)&&obj.cards.length){const CK=['verified','unverified','tbdAfter','tbdText','ptsNote'];const nl=cards.map(c=>({...c,rules:[...(c.rules||[])]}));
+  for(const op of obj.cards){if(!op||!op.id)continue;const c=nl.find(x=>x.id===op.id);if(!c){cardMiss.push(op.id);continue}let ch=0;
+   for(const k of CK)if(op.set&&k in op.set&&c[k]!==op.set[k]){c[k]=op.set[k];ch++}
+   for(const u of op.upd||[]){const i=c.rules.findIndex(r=>r.n===u.n);if(i<0){if(!c.rules.some(r=>u.set&&r.n===u.set.n))cardMiss.push((c.short||c.name)+'「'+u.n+'」');continue}const nr={...c.rules[i],...u.set};if(JSON.stringify(nr)!==JSON.stringify(c.rules[i])){c.rules[i]=nr;ch++}}
+   for(const r of op.add||[]){if(r&&r.n&&!c.rules.some(x=>x.n===r.n)){c.rules.push(r);ch++}}
+   for(const n of op.del||[]){const i=c.rules.findIndex(r=>r.n===n);if(i>=0){c.rules.splice(i,1);ch++}}
+   if(ch){nc++;cardL.push((c.short||c.name)+' 的規則（'+ch+' 處）')}}
+  if(nc&&!dry)await saveCards(nl)}
+ for(const x of cardL)addL.push('更新 '+x);
  let nf=0;for(const [id,pt] of Object.entries(obj.patch||{})){const e=entries.get(id);if(!e||e.del||!pt||!pt.set)continue;if(pt.if&&Object.entries(pt.if).some(([k,v])=>e[k]!==v))continue;const ch={};for(const k of ['shift'])if(k in pt.set&&e[k]!==pt.set[k])ch[k]=pt.set[k];if(!Object.keys(ch).length)continue;nf++;if(dry)continue;const ne={...e,...ch};entries.set(id,ne);await db.doc('entries/'+id).set(ne)}
  let np=0;if(obj.paid&&typeof obj.paid==='object'){const m={...paid};for(const[g,v]of Object.entries(obj.paid)){if(!v||typeof v!=='object')continue;m[g]={...(m[g]||{})};for(const[k,b]of Object.entries(v))if(b===true&&!m[g][k]){m[g][k]=true;np++}}if(np&&!dry){paid=m;await db.doc('meta/paid').set({map:paid})}}
- if(!dry){try{await fixFees()}catch(_){}statCache.clear();render()}return {newA,adds:addL,n:na+ne+np+nf,accounts:na,entries:ne,paid:np,moved:nf,skipped:(obj.accounts||[]).length-add.length,dups:skipped,held,miss};
+ if(!dry){try{await fixFees()}catch(_){}statCache.clear();render()}return {newA,adds:addL,cardsN:nc,cardMiss,n:na+ne+np+nf+nc,accounts:na,entries:ne,paid:np,moved:nf,skipped:(obj.accounts||[]).length-add.length,dups:skipped,held,miss};
 }
 async function restoreBackup(obj){
  if(db&&obj&&obj.kind==='ledger-add')return addBundle(obj);
@@ -1856,9 +1865,10 @@ async function clipShow(t){const out=$('clipOut');clipObj=null;out.innerHTML='';
  if(!o||o.kind!=='ledger-add'){out.textContent='這段不是 Claude 給的匯入資料。';$('clipBox').hidden=false;return}
  const r=await addBundle(o,true);$('clipBox').hidden=false;
  const li=l=>'<ul class="plist">'+l.slice(0,15).map(x=>'<li>'+esc(x)+'</li>').join('')+(l.length>15?'<li>還有 '+(l.length-15)+' 筆</li>':'')+'</ul>';
- const any=r.entries||r.accounts||r.paid||r.moved;
- out.innerHTML=(any?'<p><b>會加入 '+r.entries+' 筆</b>'+(r.accounts?'，新增帳戶：'+esc(r.newA.join('、')):'')+(r.paid?'，'+r.paid+' 期帳單標成已繳':'')+(r.moved?'，'+r.moved+' 筆移到銀行入帳的那一期':'')+'</p>'+(r.adds.length?li(r.adds):''):'<p><b>這段資料都已經加過了，沒有要新增的。</b></p>')
+ const any=r.entries||r.accounts||r.paid||r.moved||r.cardsN;
+ out.innerHTML=(any?'<p><b>'+(r.entries||!r.cardsN?'會加入 '+r.entries+' 筆':'會更新 '+r.cardsN+' 張卡的規則')+'</b>'+(r.entries&&r.cardsN?'，更新 '+r.cardsN+' 張卡的規則':'')+(r.accounts?'，新增帳戶：'+esc(r.newA.join('、')):'')+(r.paid?'，'+r.paid+' 期帳單標成已繳':'')+(r.moved?'，'+r.moved+' 筆移到銀行入帳的那一期':'')+'</p>'+(r.adds.length?li(r.adds):''):'<p><b>這段資料都已經加過了，沒有要新增的。</b></p>')
   +(r.dups.length?'<p class="meta">已經有了、不會重加：'+esc(r.dups.join('、'))+'</p>':'')
+  +(r.cardMiss&&r.cardMiss.length?'<p class="meta">這些規則已經改過或找不到，沒動：'+esc(r.cardMiss.join('、'))+'</p>':'')
   +(r.miss.length?'<p class="meta">找不到這些帳戶：'+esc(r.miss.join('、'))+(r.held.length?'，所以這幾筆先不加：'+esc(r.held.join('、')):'')+'</p>':'')
   +(any?'<div class="row"><button type="button" class="btn inv sm" id="clipOk">確定加入</button><button type="button" class="btn gh sm" id="clipNo" style="background:var(--bg)">取消</button></div>':'');
  if(any)clipObj=o}
@@ -1868,7 +1878,7 @@ $('clipGo').addEventListener('click',async()=>{const box=$('clipBox');let t='';
 $('clipRead').addEventListener('click',()=>clipShow($('clipTxt').value));
 $('clipOut').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const out=$('clipOut');
  if(b.id==='clipNo'){clipObj=null;out.textContent='取消了，沒有加任何東西。';return}
- if(b.id==='clipOk'&&clipObj){const o=clipObj;clipObj=null;b.disabled=true;try{const r=await restoreBackup(o);$('clipTxt').value='';out.textContent='加好了：'+r.entries+' 筆紀錄'+(r.accounts?'、'+r.accounts+' 個帳戶':'')+(r.paid?'，'+r.paid+' 期帳單標成已繳':'')+(r.moved?'，'+r.moved+' 筆換到銀行入帳的那一期':'')+'。'+(Object.keys(o.entries||{}).some(id=>{const x=entries.get(id);return x&&x.askCard&&!x.cid})?'有幾筆要選是哪張卡，在「卡片」最上面。':'')}catch(err){out.textContent='沒加成功：'+(err.message||err)}}});
+ if(b.id==='clipOk'&&clipObj){const o=clipObj;clipObj=null;b.disabled=true;try{const r=await restoreBackup(o);$('clipTxt').value='';out.textContent='加好了：'+(r.cardsN?r.cardsN+' 張卡的規則更新了'+(r.entries?'、':''):'')+(r.entries||!r.cardsN?r.entries+' 筆紀錄':'')+(r.accounts?'、'+r.accounts+' 個帳戶':'')+(r.paid?'，'+r.paid+' 期帳單標成已繳':'')+(r.moved?'，'+r.moved+' 筆換到銀行入帳的那一期':'')+'。'+(Object.keys(o.entries||{}).some(id=>{const x=entries.get(id);return x&&x.askCard&&!x.cid})?'有幾筆要選是哪張卡，在「卡片」最上面。':'')}catch(err){out.textContent='沒加成功：'+(err.message||err)}}});
 window.ledgerApi={importText:t=>importText(t),restore:restoreBackup,preview:o=>addBundle(o,true),check:ledgerCheck,isReady:()=>ready,say:t=>say(t)};
 /* ---------- boot ---------- */
 loadFast();{const pk=location.hash==='#pick';setView(hashView());if(pk)focusPick()}
