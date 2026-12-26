@@ -85,8 +85,9 @@ function startInbox(){
  onValue(ref(rdb,'inbox'),async snap=>{pending=snap.val()||{};if(busy)return;busy=true;
   try{while(pending){const items=pending;pending=null;
    for(let i=0;i<300&&!window.ledgerApi?.isReady();i++)await new Promise(r=>setTimeout(r,100));
-   const ids=Object.keys(items).filter(id=>items[id]&&typeof items[id].line==='string');if(!ids.length)continue;
-   const okk=await window.ledgerApi.importText(ids.map(id=>items[id].line.replace(/\r?\n/g,' ')).join('\n'));
+   const ids=Object.keys(items).filter(id=>items[id]);if(!ids.length)continue;
+   const ln=id=>{const it=items[id];if(typeof it.line==='string')return it.line.replace(/\r?\n/g,' ');let r='';try{r=JSON.stringify(it)}catch(_){r=String(it)}return r.replace(/"k":"[^"]*"/,'"k":"…"').slice(0,400)};
+   const okk=await (window.ledgerApi.importInbox||window.ledgerApi.importText)(ids.map(ln).join('\n'));
    if(okk)for(const id of ids)await remove(ref(rdb,'inbox/'+id));
   }}catch(e){window.ledgerApi?.say('捷徑紀錄讀取失敗：'+(e.message||e))}finally{busy=false}
  },()=>{});

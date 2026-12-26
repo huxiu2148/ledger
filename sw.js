@@ -1,5 +1,5 @@
 // 記帳 service worker: open instantly from cache, refresh in the background.
-const V='ledger-4accee3a0f';
+const V='ledger-5d9da0593d';
 const SHELL=['./','index.html','fb.js','config.js','manifest.webmanifest','icon-192.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('ledger-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
